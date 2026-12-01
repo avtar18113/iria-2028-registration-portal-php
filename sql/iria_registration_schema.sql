@@ -1,0 +1,164 @@
+-- =============================================================================
+-- IRIA registration — full database schema (fresh install)
+-- MySQL 5.7+ / MariaDB 10.3+
+--
+-- phpMyAdmin: create the database (e.g. `iria2028`, collation utf8mb4_unicode_ci),
+-- SELECT it on the left, then Import this file. The DB name must match DB_NAME in config.php.
+-- =============================================================================
+
+SET NAMES utf8mb4;
+SET time_zone = '+05:30';
+
+-- -----------------------------------------------------------------------------
+-- 1. registration — one row per delegate
+--    Amounts in reg_fee / total / gst / gtotal are INR (the amount charged).
+--    International registrations also keep the USD amounts in usd_* columns.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `registration`;
+CREATE TABLE `registration` (
+  `srn`                 INT(11)       NOT NULL AUTO_INCREMENT,
+  `rid`                 VARCHAR(25)   NOT NULL DEFAULT '0'        COMMENT 'Registration ID (IRIA0001), set after payment',
+  `reg_no`              INT(11)       NOT NULL DEFAULT 0          COMMENT 'Running number behind rid',
+  `refid`               VARCHAR(100)  NOT NULL                    COMMENT 'Random reference, used in receipt links',
+
+  -- personal
+  `title`               VARCHAR(10)   DEFAULT NULL,
+  `fname`               VARCHAR(100)  DEFAULT NULL,
+  `lname`               VARCHAR(100)  DEFAULT NULL,
+  `badgename`           VARCHAR(250)  DEFAULT NULL,
+  `gender`              VARCHAR(100)  DEFAULT NULL,
+  `age`                 INT(11)       DEFAULT NULL,
+  `mobile_code`         VARCHAR(6)    DEFAULT NULL                COMMENT 'Country dial code, e.g. 91',
+  `mobile`              VARCHAR(100)  DEFAULT NULL                COMMENT 'Dial code + number, digits only (WhatsApp: wa.me/<mobile>)',
+  `email`               VARCHAR(100)  DEFAULT NULL,
+  `meal`                VARCHAR(100)  NOT NULL DEFAULT 'na',
+  `medical_council_no`  VARCHAR(100)  DEFAULT NULL,
+  `designation`         VARCHAR(100)  DEFAULT NULL,
+  `institute`           VARCHAR(500)  DEFAULT NULL,
+  `address`             TEXT,
+  `country`             VARCHAR(100)  DEFAULT NULL,
+  `state`               VARCHAR(100)  DEFAULT NULL,
+  `city`                VARCHAR(100)  DEFAULT NULL,
+  `pincode`             VARCHAR(20)   DEFAULT NULL,
+
+  -- membership
+  `api_member`          VARCHAR(10)   DEFAULT NULL                COMMENT 'Yes / No',
+  `membership_no`       VARCHAR(50)   DEFAULT NULL,
+  `verified_member_id`  INT(11)       DEFAULT NULL                COMMENT '1 = verified by server',
+  `member_type`         VARCHAR(20)   DEFAULT NULL                COMMENT 'EM / PLM / MEMBER',
+
+  -- category
+  `regTyp`              VARCHAR(70)   DEFAULT NULL                COMMENT 'Indian / International',
+  `regCat`              VARCHAR(200)  DEFAULT NULL,
+
+  -- accompanying persons (max 3)
+  `total_accompany`     INT(11)       DEFAULT 0,
+  `accPerson`           INT(11)       DEFAULT NULL,
+  `a1name`              VARCHAR(60)   DEFAULT NULL,
+  `a1age`               VARCHAR(4)    DEFAULT NULL,
+  `accFee1`             INT(11)       DEFAULT NULL,
+  `a2name`              VARCHAR(60)   DEFAULT NULL,
+  `a2age`               VARCHAR(4)    DEFAULT NULL,
+  `accFee2`             INT(11)       DEFAULT NULL,
+  `a3name`              VARCHAR(60)   DEFAULT NULL,
+  `a3age`               VARCHAR(4)    DEFAULT NULL,
+  `accFee3`             INT(11)       DEFAULT NULL,
+  `accompany_fee`       VARCHAR(10)   DEFAULT NULL                COMMENT 'INR per person',
+  `accompany_total_fee` VARCHAR(10)   DEFAULT NULL,
+  `acc_total`           INT(11)       DEFAULT NULL,
+
+  -- fees in INR (amount charged)
+  `reg_fee`             INT(11)       DEFAULT NULL,
+  `total`               INT(11)       DEFAULT NULL                COMMENT 'Subtotal before GST',
+  `gst`                 INT(11)       DEFAULT NULL,
+  `charges`             INT(11)       DEFAULT NULL,
+  `gtotal`              INT(11)       DEFAULT NULL                COMMENT 'Total payable (INR)',
+
+  -- International form (USD)
+  `currency`            CHAR(3)       NOT NULL DEFAULT 'INR'      COMMENT 'Currency shown to the delegate',
+  `exchange_rate`       DECIMAL(10,4) DEFAULT NULL                COMMENT 'INR per USD used',
+  `usd_reg_fee`         DECIMAL(10,2) DEFAULT NULL,
+  `usd_acc_fee`         DECIMAL(10,2) DEFAULT NULL                COMMENT 'USD per accompanying person',
+  `usd_total`           DECIMAL(10,2) DEFAULT NULL,
+  `usd_gst`             DECIMAL(10,2) DEFAULT NULL,
+  `usd_gtotal`          DECIMAL(10,2) DEFAULT NULL,
+
+  -- coupon
+  `coupon_code`         VARCHAR(50)   DEFAULT NULL,
+  `coupon_price`        DECIMAL(10,2) DEFAULT NULL                COMMENT 'Coupon fee in the form currency',
+  `offer`               VARCHAR(100)  DEFAULT NULL,
+
+  -- payment
+  `p_status`            VARCHAR(20)   DEFAULT NULL                COMMENT 'Pending / success',
+  `payment_mode`        VARCHAR(30)   DEFAULT 'Payment Gateway',
+  `pay_method`          VARCHAR(20)   DEFAULT NULL                COMMENT 'Razorpay / Complimentary',
+  `razorpayOrderId`     VARCHAR(100)  DEFAULT NULL,
+  `razorpay_payment_id` VARCHAR(150)  DEFAULT NULL,
+  `utr_id`              VARCHAR(100)  DEFAULT NULL                COMMENT 'For manual UPI entries',
+  `paid_at`             DATETIME      DEFAULT NULL,
+  `credit`              VARCHAR(150)  DEFAULT NULL,
+
+  -- misc
+  `ref`                 VARCHAR(100)  DEFAULT NULL,
+  `reg_mode`            VARCHAR(100)  DEFAULT NULL                COMMENT 'Online / Spot',
+  `sendmail`            VARCHAR(10)   DEFAULT '0'                 COMMENT '1 = confirmation email sent',
+  `faculty_email`       VARCHAR(255)  DEFAULT NULL,
+  `del`                 INT(11)       DEFAULT 0                   COMMENT '1 = deleted',
+  `dateCreated`         DATETIME      NOT NULL,
+  `dateUpdated`         DATETIME      DEFAULT NULL,
+
+  PRIMARY KEY (`srn`),
+  KEY `idx_reg_email`      (`email`),
+  KEY `idx_reg_membership` (`membership_no`),
+  KEY `idx_reg_rid`        (`rid`),
+  KEY `idx_reg_regno`      (`reg_no`),
+  KEY `idx_reg_order`      (`razorpayOrderId`),
+  KEY `idx_reg_status`     (`p_status`, `del`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 2. member_details — IRIA members used by "Are you a member?" verification
+--    membership_no decides the category:
+--      contains PLM (e.g. IRIA/PLM/123)  -> Provisional Life Member
+--      EM as its own part (EM123, IRIA/EM/5) -> Emeritus Member (complimentary)
+--      anything else                      -> IRIA Member
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `member_details`;
+CREATE TABLE `member_details` (
+  `id`            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `membership_no` VARCHAR(50)   NOT NULL,
+  `first_name`    VARCHAR(100)  DEFAULT NULL,
+  `last_name`     VARCHAR(100)  DEFAULT NULL,
+  `email`         VARCHAR(150)  DEFAULT NULL,
+  `mobile`        VARCHAR(20)   DEFAULT NULL                COMMENT 'digits only, with or without 91',
+  `country`       VARCHAR(100)  DEFAULT 'India',
+  `state`         VARCHAR(100)  DEFAULT NULL,
+  `city`          VARCHAR(100)  DEFAULT NULL,
+  `pin_code`      VARCHAR(20)   DEFAULT NULL,
+  `address`       TEXT,
+  `status`        TINYINT(1)    NOT NULL DEFAULT 1           COMMENT '1 = active, 0 = blocked',
+  `created_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_membership_no` (`membership_no`),
+  KEY `idx_member_email`  (`email`),
+  KEY `idx_member_mobile` (`mobile`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 3. payment_logs — every Razorpay step (order created, callback, webhook, errors)
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `payment_logs`;
+CREATE TABLE `payment_logs` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `srn`        INT(11)         NOT NULL DEFAULT 0,
+  `event`      VARCHAR(50)     NOT NULL,
+  `order_id`   VARCHAR(100)    DEFAULT NULL,
+  `payment_id` VARCHAR(150)    DEFAULT NULL,
+  `payload`    MEDIUMTEXT,
+  `created_at` TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_log_srn`   (`srn`),
+  KEY `idx_log_order` (`order_id`),
+  KEY `idx_log_event` (`event`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

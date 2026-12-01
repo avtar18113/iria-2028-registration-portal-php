@@ -1,0 +1,73 @@
+/* IRIA registration — styles that Tailwind utilities don't cover */
+
+.hero-pattern {
+    background-color: #065F46;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                      linear-gradient(135deg, #065F46 0%, #044E3A 60%, #1E1B4B 100%);
+    background-size: 20px 20px, 100% 100%;
+}
+
+.stamp-border {
+    border: 3px dashed #065F46;
+    box-shadow: 0 0 0 4px #ffffff, 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+}
+
+.card-transition { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+
+.lanyard-metallic { background: linear-gradient(90deg, #94A3B8 0%, #E2E8F0 50%, #64748B 100%); }
+
+/* Form controls */
+.field {
+    width: 100%;
+    padding: .625rem .875rem;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: .75rem;
+    font-size: .875rem;
+    color: #0f172a;
+    transition: border-color .15s, box-shadow .15s;
+}
+.field:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, .18); }
+.field::placeholder { color: #94a3b8; }
+.field.has-error, .has-error .field { border-color: #f43f5e !important; box-shadow: 0 0 0 3px rgba(244, 63, 94, .15); }
+.field-label { display: block; font-size: .75rem; font-weight: 600; color: #334155; margin-bottom: .375rem; }
+.field-error { display: none; font-size: .72rem; color: #e11d48; margin-top: .3rem; font-weight: 500; }
+.has-error .field-error { display: block; }
+.req { color: #f43f5e; }
+
+/* Pills (gender / meal) built from radio inputs */
+.pill { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .375rem;
+        padding: .625rem .5rem; border-radius: .75rem; border: 1px solid #cbd5e1; background: #fff;
+        font-size: .75rem; font-weight: 600; color: #334155; transition: all .15s; }
+.pill:hover { background: #f8fafc; }
+.pill:has(input:checked) { border: 2px solid #059669; background: #ecfdf5; color: #064e3b; font-weight: 700; }
+.has-error .pill { border-color: #fda4af; }
+
+/* Selectable cards (membership, category) */
+.choice-card { cursor: pointer; border: 2px solid #e2e8f0; background: #fff; }
+.choice-card:hover { border-color: #34d399; }
+.choice-card:has(input:checked) { border-color: #059669; background: rgba(236, 253, 245, .5); }
+.choice-card .choice-dot { border: 2px solid #cbd5e1; }
+.choice-card:has(input:checked) .choice-dot { border-color: #059669; background: #059669; }
+.choice-card:has(input:checked) .choice-dot::after { content: ""; width: 6px; height: 6px; border-radius: 9999px; background: #fff; }
+.choice-card:has(input:checked) .choice-tag { background: #059669; color: #fff; }
+.choice-card:has(input:checked) .choice-icon { background: #059669; color: #fff; }
+.has-error .choice-card { border-color: #fda4af; }
+
+.modal-pop { animation: modalPop .18s ease-out; }
+@keyframes modalPop { from { transform: scale(.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+@media print {
+    .no-print { display: none !important; }
+    body { background: #fff !important; }
+    .print-plain { box-shadow: none !important; border: 0 !important; }
+}
+
+/* keep Tailwind padding helpers working on .field */
+.field.pl-10 { padding-left: 2.5rem; }
+.field.px-3 { padding-left: .75rem; padding-right: .75rem; }
