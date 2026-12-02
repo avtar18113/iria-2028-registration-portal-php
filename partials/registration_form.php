@@ -3,8 +3,7 @@
  * partials/registration_form.php — shared markup for both registration forms.
  * Set $formType = 'india' | 'international' before including this file.
  */
-require_once __DIR__ . '/../includes/registration_helpers.php';
-reg_session_start();
+require_once __DIR__ . '/../db.php';   // config + helpers + session + workshop test switch
 
 $formType  = (isset($formType) && $formType === 'international') ? 'international' : 'india';
 $meta      = reg_form_meta($formType);
@@ -20,6 +19,10 @@ $categories = reg_categories_for($formType, $slab);
 $accFee     = reg_accompany_fee($formType, $slab);
 $couponsOn  = reg_coupons_enabled($formType);
 $countries  = reg_countries_for($formType);
+
+$showWorkshops = reg_workshops_during_registration();
+$workshops     = $showWorkshops ? reg_workshop_list($conn) : [];
+$showWorkshops = $showWorkshops && $workshops;
 
 $pageError = (string)($_SESSION['error'] ?? '');
 unset($_SESSION['error']);
@@ -74,7 +77,7 @@ $jsConfig = [
         'membership_no' => $prefillMember['membership_no'],
         'name'          => trim($prefillMember['first_name'] . ' ' . $prefillMember['last_name']),
     ] : null,
-    'old' => ['reg_cat' => reg_old('reg_cat')],
+    'old' => ['reg_cat' => reg_old('reg_cat'), 'workshops' => reg_old_list('workshops')],
     'error' => $pageError,
 ];
 
@@ -222,7 +225,7 @@ include __DIR__ . '/../header.php';
                         <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="user-check" class="w-5 h-5"></i></div>
                         <div>
                             <h2 class="font-display text-lg font-bold text-slate-900">Personal &amp; Professional Details</h2>
-                            <p class="text-xs text-slate-500">Your delegate profile — the badge on the right updates as you type</p>
+                            <p class="text-xs text-slate-500">Your delegate profile and contact details</p>
                         </div>
                     </div>
                     <span class="hidden sm:inline text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200">Step 2 of 3</span>
@@ -258,7 +261,6 @@ include __DIR__ . '/../header.php';
                             <div class="sm:col-span-12" data-field="badgename">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <label for="badgename" class="field-label !mb-0">Name on Conference Badge <span class="req">*</span></label>
-                                    <span class="text-[11px] text-emerald-700 font-medium hidden lg:flex items-center gap-1"><i data-lucide="eye" class="w-3 h-3"></i> Live preview on right</span>
                                 </div>
                                 <input type="text" id="badgename" name="badgename" maxlength="40" class="field bg-slate-50/70 font-medium" placeholder="How your name will be printed on the badge" value="<?= reg_h(reg_old('badgename')) ?>">
                                 <p class="field-error">Enter the name for your badge.</p>
@@ -342,7 +344,7 @@ include __DIR__ . '/../header.php';
                                 <label for="institute" class="field-label">Institute / Hospital / Diagnostic Centre</label>
                                 <div class="relative">
                                     <i data-lucide="building-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                                    <input type="text" id="institute" name="institute" maxlength="500" class="field pl-10" placeholder="e.g., AIIMS, New Delhi" value="<?= reg_h(reg_old('institute')) ?>">
+                                    <input type="text" id="institute" name="institute" maxlength="500" class="field pl-10" placeholder="e.g., AIIMS Bhopal" value="<?= reg_h(reg_old('institute')) ?>">
                                 </div>
                             </div>
                             <div class="sm:col-span-12">
@@ -361,17 +363,17 @@ include __DIR__ . '/../header.php';
                             </div>
                             <div class="sm:col-span-6" data-field="state">
                                 <label for="stateId" class="field-label">State / Province <span class="req">*</span></label>
-                                <input type="text" id="stateId" name="state" maxlength="100" class="field" placeholder="e.g., Delhi" value="<?= reg_h(reg_old('state')) ?>">
+                                <input type="text" id="stateId" name="state" maxlength="100" class="field" placeholder="e.g., Madhya Pradesh" value="<?= reg_h(reg_old('state')) ?>">
                                 <p class="field-error">Enter your state / province.</p>
                             </div>
                             <div class="sm:col-span-6" data-field="city">
                                 <label for="cityId" class="field-label">City <span class="req">*</span></label>
-                                <input type="text" id="cityId" name="city" maxlength="100" class="field" placeholder="e.g., New Delhi" value="<?= reg_h(reg_old('city')) ?>">
+                                <input type="text" id="cityId" name="city" maxlength="100" class="field" placeholder="e.g., Bhopal" value="<?= reg_h(reg_old('city')) ?>">
                                 <p class="field-error">Enter your city.</p>
                             </div>
                             <div class="sm:col-span-6" data-field="pincode">
                                 <label for="pincode" class="field-label">PIN / ZIP Code <span class="req">*</span></label>
-                                <input type="text" id="pincode" name="pincode" maxlength="10" class="field" placeholder="<?= $isUsd ? 'e.g., SW1A 1AA' : 'e.g., 110029' ?>" value="<?= reg_h(reg_old('pincode')) ?>">
+                                <input type="text" id="pincode" name="pincode" maxlength="10" class="field" placeholder="<?= $isUsd ? 'e.g., SW1A 1AA' : 'e.g., 462001' ?>" value="<?= reg_h(reg_old('pincode')) ?>">
                                 <p class="field-error">Enter a valid PIN / ZIP code.</p>
                             </div>
                         </div>
@@ -496,6 +498,53 @@ include __DIR__ . '/../header.php';
                         </div>
                     </div>
 
+                    <?php if ($showWorkshops) { ?>
+                        <div class="pt-4 border-t border-slate-100" data-field="workshops" id="workshop-section">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <span class="block text-sm font-bold text-slate-800 flex items-center gap-2"><i data-lucide="presentation" class="w-4 h-4 text-emerald-700"></i> Pre-Conference Workshops <span class="text-xs font-medium text-slate-400">(optional)</span></span>
+                                <?php if (reg_workshop_is_tester()) { ?>
+                                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200">TEST MODE — visible only to testers</span>
+                                <?php } ?>
+                            </div>
+                            <p class="text-xs text-slate-500 mb-3">+ 18% GST. One workshop per time slot — a Full Day workshop blocks the whole day. You can also book workshops later from your status page.</p>
+                            <?php
+                            $byDay = [];
+                            foreach ($workshops as $w) { $byDay[$w['workshop_date']][] = $w; }
+                            $oldWs = array_map('intval', reg_old_list('workshops'));
+                            foreach ($byDay as $date => $list) { ?>
+                                <div class="mb-4">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Day <?= (int)$list[0]['day_no'] ?> • <?= reg_h(date('l, j M Y', strtotime($date))) ?></p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        <?php foreach ($list as $w) { $full = $w['seats_left'] <= 0; $fee = reg_workshop_fee($w, $formType); ?>
+                                            <label class="ws-card choice-card card-transition rounded-xl p-3 flex items-start gap-3 <?= $full ? 'opacity-50 cursor-not-allowed' : '' ?>"
+                                                   data-id="<?= (int)$w['id'] ?>" data-fee="<?= reg_h($fee) ?>" data-date="<?= reg_h($w['workshop_date']) ?>"
+                                                   data-slot="<?= reg_h($w['slot']) ?>" data-name="<?= reg_h($w['workshop_name']) ?>">
+                                                <input type="checkbox" name="workshops[]" value="<?= (int)$w['id'] ?>" class="mt-1 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                                                       <?= $full ? 'disabled' : '' ?><?= !$full && in_array((int)$w['id'], $oldWs, true) ? ' checked' : '' ?>>
+                                                <span class="flex-1 min-w-0">
+                                                    <span class="flex items-start justify-between gap-2">
+                                                        <span class="font-semibold text-sm text-slate-900 leading-snug"><?= reg_h($w['workshop_name']) ?></span>
+                                                        <span class="font-display font-bold text-sm text-slate-900 whitespace-nowrap"><?= reg_h($money($fee)) ?></span>
+                                                    </span>
+                                                    <span class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                        <span class="px-1.5 py-0.5 rounded <?= $w['slot'] === 'Full Day' ? 'bg-indigo-100 text-indigo-800' : ($w['slot'] === 'Pre Lunch' ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800') ?> font-semibold"><?= reg_h($w['slot']) ?></span>
+                                                        <?php if ($full) { ?>
+                                                            <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">Full</span>
+                                                        <?php } elseif ($w['seats_left'] <= 10) { ?>
+                                                            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold">Only <?= (int)$w['seats_left'] ?> seats left</span>
+                                                        <?php } ?>
+                                                        <span class="ws-clash hidden px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium"></span>
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        <?php } ?>
+                                    </div>
+                                </div>
+                            <?php } ?>
+                            <p class="field-error">Please review your workshop choice.</p>
+                        </div>
+                    <?php } ?>
+
                     <?php if ($couponsOn) { ?>
                         <div class="pt-4 border-t border-slate-100" data-field="coupon">
                             <label for="coupon_code" class="field-label">Have a Promo / Institutional Coupon Code?</label>
@@ -533,10 +582,12 @@ include __DIR__ . '/../header.php';
                         <p class="field-error">Please accept the terms to continue.</p>
                     </div>
 
-                    <div class="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs text-sky-900 flex items-start gap-2">
-                        <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0 mt-0.5"></i>
-                        <span><strong>Workshops:</strong> workshop registration is not open yet. Registered delegates can book workshops later, once it opens.</span>
-                    </div>
+                    <?php if (!$showWorkshops) { ?>
+                        <div class="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs text-sky-900 flex items-start gap-2">
+                            <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                            <span><strong>Workshops:</strong> workshop registration is not open yet. Registered delegates can book workshops later, once it opens.</span>
+                        </div>
+                    <?php } ?>
 
                     <div class="pt-2">
                         <button type="submit" id="submitBtn"
@@ -545,10 +596,10 @@ include __DIR__ . '/../header.php';
                             <span>Register &amp; Proceed to Payment</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
-                        <p class="text-center text-[11px] text-slate-400 mt-2.5 flex items-center justify-center gap-1.5">
+                        <!-- <p class="text-center text-[11px] text-slate-400 mt-2.5 flex items-center justify-center gap-1.5">
                             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
                             Secure payment by Razorpay • Instant receipt &amp; confirmation email
-                        </p>
+                        </p> -->
                     </div>
                 </div>
             </section>
@@ -556,56 +607,6 @@ include __DIR__ . '/../header.php';
 
         <!-- ============================ RIGHT ============================ -->
         <aside class="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
-            <!-- Live badge -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Delegate Pass Preview
-                    </span>
-                    <span class="text-[11px] font-medium text-slate-400"><?= reg_h(explode(',', CONF_VENUE)[0]) ?></span>
-                </div>
-                <div class="flex flex-col items-center">
-                    <div class="w-16 h-6 bg-emerald-800 rounded-t-md flex items-center justify-center">
-                        <span class="text-[9px] font-bold tracking-widest text-amber-300"><?= reg_h(CONF_NAME) ?></span>
-                    </div>
-                    <div class="w-10 h-3 lanyard-metallic rounded-sm"></div>
-                    <div class="w-full max-w-[300px] bg-white rounded-2xl border-2 border-slate-200 shadow-xl overflow-hidden mt-0.5">
-                        <div class="w-12 h-2 bg-slate-100 border border-slate-300 rounded-full mx-auto mt-2.5"></div>
-                        <div class="px-4 pt-3 pb-3 text-center border-b border-slate-100">
-                            <div class="flex items-center justify-center gap-2">
-                                <span class="font-display font-extrabold text-emerald-800 text-lg tracking-tight"><?= reg_h(CONF_NAME) ?></span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800"><?= $isUsd ? 'INTL' : 'DELHI' ?></span>
-                            </div>
-                            <p class="text-[10px] text-slate-400 font-medium mt-0.5"><?= reg_h(CONF_DATES_SHORT) ?> • <?= reg_h(explode(',', CONF_VENUE)[0]) ?></p>
-                        </div>
-                        <div class="px-5 py-5 text-center bg-gradient-to-b from-white to-slate-50/80 min-h-[152px] flex flex-col justify-center">
-                            <p id="preview-name" class="font-display font-extrabold text-xl text-slate-900 leading-snug break-words">Dr. Your Name</p>
-                            <p id="preview-institute" class="text-xs font-medium text-slate-500 mt-1.5">Institute / Hospital Name</p>
-                            <p class="text-[11px] font-semibold text-emerald-700 mt-1 flex items-center justify-center gap-1">
-                                <i data-lucide="map-pin" class="w-3 h-3"></i><span id="preview-city"><?= $isUsd ? 'Your City' : 'New Delhi, India' ?></span>
-                            </p>
-                        </div>
-                        <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-9 h-9 bg-white p-1 rounded border border-slate-200 grid grid-cols-3 gap-0.5" aria-hidden="true">
-                                    <span class="bg-slate-800 rounded-[1px]"></span><span></span><span class="bg-slate-800 rounded-[1px]"></span>
-                                    <span></span><span class="bg-slate-800 rounded-[1px]"></span><span class="bg-slate-800 rounded-[1px]"></span>
-                                    <span class="bg-slate-800 rounded-[1px]"></span><span class="bg-slate-800 rounded-[1px]"></span><span></span>
-                                </div>
-                                <div class="text-left">
-                                    <span class="block text-[9px] font-bold text-slate-400 uppercase">Reg. ID</span>
-                                    <span class="block text-[11px] font-mono font-bold text-slate-700"><?= reg_h(REG_ID_PREFIX) ?>••••</span>
-                                </div>
-                            </div>
-                            <span id="preview-meal" class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">VEG</span>
-                        </div>
-                        <div id="preview-category-bar" class="bg-emerald-700 text-white py-2 px-3 text-center">
-                            <span id="preview-category" class="font-display font-bold text-xs tracking-widest uppercase">DELEGATE</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <!-- Fare summary -->
             <div class="hidden lg:block bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">

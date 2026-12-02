@@ -58,6 +58,9 @@ include __DIR__ . '/header.php';
             <?php for ($i = 1; $i <= 3; $i++) { if (trim((string)$row["a{$i}name"]) !== '') { ?>
                 <div><p class="text-xs text-slate-500">Accompanying Person <?= $i ?></p><p class="font-semibold text-slate-900"><?= reg_h($row["a{$i}name"]) ?><?= $row["a{$i}age"] !== '' ? ' (' . reg_h($row["a{$i}age"]) . ')' : '' ?></p></div>
             <?php } } ?>
+            <?php foreach (reg_delegate_workshops($conn, (int)$row['srn'], ['paid']) as $w) { if ($w['source'] !== 'registration') { continue; } ?>
+                <div><p class="text-xs text-slate-500">Workshop</p><p class="font-semibold text-slate-900"><?= reg_h($w['workshop_name']) ?> <span class="text-xs font-normal text-slate-500">(<?= reg_h(reg_workshop_when($w)) ?>)</span></p></div>
+            <?php } ?>
         </div>
 
         <div class="px-6 pb-6">

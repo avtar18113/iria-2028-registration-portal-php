@@ -1,48 +1,43 @@
 <?php
 /**
- * controler/email_script.php — resend the confirmation email.
+ * controler/email_script.php — ADMIN ONLY: resend a confirmation email.
  *
- *   POST (from view-registration-status.php)  -> the delegate in the session
- *   GET  ?srn=123&ref=REFID                    -> admin / support resend (ref must match)
+ *   ?srn=123&key=<ADMIN_KEY>               registration confirmation
+ *   ?srn=123&key=<ADMIN_KEY>&addon=45      add-on payment confirmation (order id 45)
  *
- * The email itself is built in registration_confirmation_email_template.php.
+ * Delegates cannot trigger this (no button on their pages). Confirmation emails are
+ * sent automatically after payment by verify_payment.php / addon_verify_payment.php.
  */
 ob_start();
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../includes/mailer.php';
+require_once __DIR__ . '/../includes/addons.php';
 
-$fromStatusPage = $_SERVER['REQUEST_METHOD'] === 'POST';
+header('Content-Type: text/plain; charset=utf-8');
 
-if ($fromStatusPage) {
-    $srn = (int)($_SESSION['status_srn'] ?? 0);
-    $row = reg_fetch_row($conn, $srn);
-} else {
-    $srn = (int)($_GET['srn'] ?? 0);
-    $row = reg_fetch_row($conn, $srn);
-    if ($row && !hash_equals((string)$row['refid'], (string)($_GET['ref'] ?? ''))) {
-        $row = null;
-    }
+$key = (string)($_GET['key'] ?? $_POST['key'] ?? '');
+if (!defined('ADMIN_KEY') || ADMIN_KEY === '' || ADMIN_KEY === 'change-this-admin-key' || !hash_equals(ADMIN_KEY, $key)) {
+    http_response_code(403);
+    exit('Not allowed.');
 }
 
+$srn = (int)($_GET['srn'] ?? $_POST['srn'] ?? 0);
+$row = reg_fetch_row($conn, $srn);
 if (!$row || !reg_is_paid($row)) {
-    if ($fromStatusPage) {
-        reg_flash('danger', 'No confirmed registration found to email.');
-        reg_redirect('../view-registration-status.php');
-    }
     http_response_code(404);
-    exit('No confirmed registration found.');
+    exit('No confirmed registration found for srn ' . $srn . '.');
 }
 
-if (!reg_rate_limit('resend_' . $srn, 3, 3600)) {
-    $msg = 'The confirmation email was already sent several times. Please check your spam folder, or try again in an hour.';
-} else {
-    $msg = reg_send_confirmation($conn, $row)
-        ? 'Confirmation email sent to ' . $row['email'] . '.'
-        : 'The email could not be sent right now. Please try again later or contact the registration desk.';
+$addonId = (int)($_GET['addon'] ?? $_POST['addon'] ?? 0);
+if ($addonId > 0) {
+    $order = reg_addon_fetch($conn, $addonId);
+    if (!$order || (int)$order['srn'] !== $srn || $order['payment_status'] !== 'paid') {
+        http_response_code(404);
+        exit('No paid add-on order ' . $addonId . ' for this registration.');
+    }
+    $sent = reg_send_addon_confirmation($conn, $order);
+    exit(($sent ? 'Add-on confirmation sent to ' : 'FAILED to send add-on confirmation to ') . $row['email']);
 }
 
-if ($fromStatusPage) {
-    reg_flash(strpos($msg, 'sent to') !== false ? 'success' : 'warning', $msg);
-    reg_redirect('../view-registration-status.php');
-}
-echo reg_h($msg);
+$sent = reg_send_confirmation($conn, $row);
+exit(($sent ? 'Confirmation sent to ' : 'FAILED to send confirmation to ') . $row['email'] . ' (' . $row['rid'] . ')');

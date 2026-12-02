@@ -38,6 +38,28 @@ if ($srn === 0) {
     $srn = ($res && ($r = mysqli_fetch_assoc($res))) ? (int)$r['srn'] : 0;
 }
 $row = reg_fetch_row($conn, $srn);
+
+// Add-on order (extra accompanying persons / workshops after registration)?
+if (!$row) {
+    require_once __DIR__ . '/../includes/addons.php';
+    $ar = mysqli_query($conn, "SELECT * FROM addon_orders WHERE razorpay_order_id = '{$oidEsc}' LIMIT 1");
+    $addon = $ar ? mysqli_fetch_assoc($ar) : null;
+    if ($addon) {
+        if ((int)($payment['amount'] ?? 0) !== (int)$addon['total_inr'] * 100) {
+            reg_log_payment($conn, (int)$addon['srn'], 'addon_webhook_amount_mismatch', $orderId, $paymentId, $raw);
+            http_response_code(200);
+            exit('amount mismatch');
+        }
+        $res2 = reg_addon_mark_paid($conn, (int)$addon['id'], ['payment_id' => $paymentId]);
+        reg_log_payment($conn, (int)$addon['srn'], 'addon_paid_webhook', $orderId, $paymentId, ['newly_paid' => $res2['newly_paid']]);
+        if ($res2['order'] && $res2['newly_paid']) {
+            reg_send_addon_confirmation($conn, $res2['order']);
+        }
+        http_response_code(200);
+        exit('ok');
+    }
+}
+
 if (!$row) {
     reg_log_payment($conn, 0, 'webhook_unmatched', $orderId, $paymentId, $raw);
     http_response_code(200);

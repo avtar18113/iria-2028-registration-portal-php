@@ -105,6 +105,7 @@ if (!function_exists('reg_send_mail')) {
             return false;
         }
 
+        $row['_workshops'] = reg_delegate_workshops($conn, (int)($row['srn'] ?? 0), ['paid']);
         $html = reg_confirmation_email_html(
             $row,
             (string)($GLOBALS['sitepath'] ?? ''),
@@ -115,6 +116,22 @@ if (!function_exists('reg_send_mail')) {
         $srn = (int)($row['srn'] ?? 0);
         if ($srn > 0) {
             mysqli_query($conn, "UPDATE registration SET sendmail = '" . ($sent ? '1' : '0') . "' WHERE srn = {$srn}");
+        }
+        return $sent;
+    }
+
+    function reg_send_addon_confirmation(mysqli $conn, array $order): bool
+    {
+        require_once __DIR__ . '/addons.php';
+        $row = reg_fetch_row($conn, (int)$order['srn']);
+        if (!$row || $order['payment_status'] !== 'paid') {
+            return false;
+        }
+        $html = reg_addon_email_html($order, reg_addon_items($conn, (int)$order['id']), $row,
+            (string)($GLOBALS['sitepath'] ?? ''), (string)($GLOBALS['regPath'] ?? ''));
+        $sent = reg_send_mail((string)$row['email'], reg_addon_email_subject($order), $html);
+        if ($sent) {
+            mysqli_query($conn, 'UPDATE addon_orders SET email_sent = 1 WHERE id = ' . (int)$order['id']);
         }
         return $sent;
     }

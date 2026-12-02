@@ -224,9 +224,23 @@ if ($rawCoupon !== '') {
 }
 
 // -----------------------------------------------------------------------------
+// Workshops chosen on the form (only when workshop registration is open)
+// -----------------------------------------------------------------------------
+$wsItems = [];
+$wsIds   = (isset($_POST['workshops']) && is_array($_POST['workshops'])) ? $_POST['workshops'] : [];
+if ($wsIds && reg_workshops_during_registration()) {
+    $wsCheck = reg_validate_workshops($conn, $wsIds, [], $existing ? (int)$existing['srn'] : 0);
+    if (!$wsCheck['ok']) {
+        $fail($wsCheck['message']);
+    }
+    $wsItems = $wsCheck['items'];
+}
+$wsFees = array_map(function ($w) use ($formType) { return reg_workshop_fee($w, $formType); }, $wsItems);
+
+// -----------------------------------------------------------------------------
 // Fees
 // -----------------------------------------------------------------------------
-$calc = reg_calculate($formType, $regFee, reg_accompany_fee($formType, $slab), (int)$accCount);
+$calc = reg_calculate($formType, $regFee, reg_accompany_fee($formType, $slab), (int)$accCount, $wsFees);
 $inr  = $calc['inr'];
 $usd  = $calc['usd'];
 
@@ -279,6 +293,8 @@ $data = [
     'accompany_fee'       => (string)$inr['acc_fee_each'],
     'accompany_total_fee' => (string)$inr['acc_total'],
     'acc_total'           => $inr['acc_total'],
+    'workshop_total'      => $inr['workshop_total'],
+    'usd_workshop_total'  => $usd['workshop_total'] ?? null,
     'total'               => $inr['subtotal'],
     'gst'                 => $inr['gst'],
     'gtotal'              => $inr['gtotal'],
@@ -293,7 +309,7 @@ $data = [
     'coupon_price'        => $couponPrice,
     'refid'               => $refid,
     'p_status'            => 'Pending',
-    'ref'                 => 'IRIA 2028',
+    'ref'                 => 'IRIA 2027',
     'reg_mode'            => 'Online',
     'payment_mode'        => 'Payment Gateway',
     'sendmail'            => '0',
@@ -325,11 +341,30 @@ if ($existing) {
 }
 
 if (!mysqli_query($conn, $sql)) {
-    error_log('Registration save failed: ' . mysqli_error($conn));
-    $fail('We could not save your registration. Please try again or contact the registration desk.');
+    $dbError = mysqli_error($conn);
+    error_log('Registration save failed: ' . $dbError);
+    $msg = 'We could not save your registration. Please try again or contact the registration desk.';
+    if (reg_debug_mode()) {   // localhost only: show the real reason
+        $missing = reg_missing_columns($conn, 'registration', array_keys($data));
+        $msg .= $missing
+            ? ' [Developer] Missing column(s) in `registration`: ' . implode(', ', $missing) . ' — run sql/upgrade_add_missing_columns.sql'
+            : ' [Developer] ' . $dbError;
+    }
+    $fail($msg);
 }
 if (!$existing) {
     $srn = (int)mysqli_insert_id($conn);
+}
+
+// Replace this delegate's unpaid workshop choices and hold the seats while they pay
+mysqli_query($conn, "DELETE FROM workshop_registrations WHERE srn = {$srn} AND source = 'registration' AND status = 'pending'");
+foreach ($wsItems as $i => $w) {
+    $wid    = (int)$w['id'];
+    $feeInr = (int)$inr['workshop_fees'][$i];
+    $feeUsd = $usd ? sprintf('%.2F', $usd['workshop_fees'][$i]) : 'NULL';
+    $hold   = reg_hold_minutes();
+    mysqli_query($conn, "INSERT INTO workshop_registrations (srn, workshop_id, source, status, fee_inr, fee_usd, hold_expires_at)
+        VALUES ({$srn}, {$wid}, 'registration', 'pending', {$feeInr}, {$feeUsd}, NOW() + INTERVAL {$hold} MINUTE)");
 }
 
 unset($_SESSION['reg_old']);

@@ -16,3 +16,4 @@ mysqli_set_charset($conn, 'utf8mb4');
 mysqli_query($conn, "SET time_zone = '+05:30'");
 
 reg_session_start();
+reg_workshop_handle_test_switch();   // ?wstest=<key> for workshop testers

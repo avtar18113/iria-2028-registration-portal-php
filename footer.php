@@ -69,7 +69,7 @@ window.IRIA = (function () {
         },
         dispute: {
             title: 'Dispute Resolution',
-            body: '<p>All disputes arising out of registration or participation in <?= htmlspecialchars(CONF_NAME, ENT_QUOTES) ?> are subject to the exclusive jurisdiction of the courts in New Delhi, India.</p>'
+            body: '<p>All disputes arising out of registration or participation in <?= htmlspecialchars(CONF_NAME, ENT_QUOTES) ?> are subject to the exclusive jurisdiction of the courts in <?= htmlspecialchars(defined('CONF_JURISDICTION') ? CONF_JURISDICTION : 'India', ENT_QUOTES) ?>, India.</p>'
         }
     };
 

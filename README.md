@@ -1,6 +1,6 @@
 # IRIA 2028 — Delegate Registration
 
-Online registration for the IRIA Annual Conference: an **Indian form (INR)** and an
+Online registration for IRIA 2028, the 80th Annual Conference (3–6 Feb 2028, Ravindra Bhawan, Bhopal): an **Indian form (INR)** and an
 **International form (USD)**, IRIA membership verification, coupons, accompanying
 persons, Razorpay payment, confirmation email, status page and printable receipt.
 
@@ -38,11 +38,11 @@ After the last slab ends, the forms redirect to the closed page.
 
 | Slab | From | To |
 |---|---|---|
-| Early Bird | — | 10 Dec 2027 |
-| Discounted | 11 Dec 2027 | 20 Dec 2027 |
-| Regular | 21 Dec 2027 | 28 Dec 2027 |
-| Late | 29 Dec 2027 | 05 Jan 2028 |
-| Spot | 06 Jan 2028 | 10 Jan 2028 |
+| Early Bird | — | 30 Jun 2027 |
+| Discounted | 01 Jul 2027 | 30 Sep 2027 |
+| Regular | 01 Oct 2027 | 30 Nov 2027 |
+| Late | 01 Dec 2027 | 31 Jan 2028 |
+| Spot | 01 Feb 2028 | 06 Feb 2028 |
 
 **Indian (INR, + 18% GST)**
 
@@ -74,6 +74,8 @@ Membership number decides the member category: contains `PLM` → Provisional Li
 | Prices, slab dates, categories, coupons, USD rate, GST, max accompanying | `slab.php` |
 | Conference name/dates/venue, URLs, DB, Razorpay, SMTP, PHPMailer path | `config.php` |
 | Countries, ISO codes, phone / WhatsApp dial codes | `includes/countries.php` |
+| Workshops on/off/test, add-ons on/off | `config.php` (`WORKSHOP_MODE` …) |
+| Workshop list, fees, seats | table `workshops` |
 | Confirmation email | `registration_confirmation_email_template.php` |
 | Form layout | `partials/registration_form.php`, `assets/js/registration-form.js` |
 | Page shell (hero, footer, policies) | `header.php`, `footer.php` |
@@ -93,7 +95,8 @@ The site uses a **prebuilt** `assets/css/tailwind.css`, so no Node.js is needed 
 
 PHPMailer is **not** in this repo. `config.php` → `PHPMAILER_PATH` points to the server copy
 (e.g. `/home/username/php/PHPMailer`). PHPMailer 6 (`src/PHPMailer.php`) and 5 (`PHPMailerAutoload.php`) both work.
-Admin resend: `controler/email_script.php?srn=<srn>&ref=<refid>` or `reg_send_confirmation($conn, $row)`.
+Resending the confirmation email is **admin-only**: `controler/email_script.php?srn=<srn>&key=<ADMIN_KEY>`
+(add `&addon=<order id>` to resend an add-on receipt) or `reg_send_confirmation($conn, $row)` in PHP.
 
 ## Flow
 
@@ -102,6 +105,32 @@ Admin resend: `controler/email_script.php?srn=<srn>&ref=<refid>` or `reg_send_co
 (signature + amount check, Registration ID `IRIA0001…`, email) → `view-registration-status.php`.
 Missed browser callbacks are confirmed by `controler/razorpay-webhook.php`.
 
-## Not built yet
-- Adding accompanying persons after payment (fee of the running slab)
-- Workshop booking
+## Workshops (switch: `WORKSHOP_MODE` in config.php)
+
+| Mode | Who sees workshops |
+|---|---|
+| `'off'` | Nobody |
+| `'test'` | Only testers: open any page once with `?wstest=<WORKSHOP_TEST_KEY>` (e.g. `index.php?wstest=iria-ws-test-2028`). `?wstest=off` ends it. A purple **TEST MODE** label is shown. |
+| `'on'` | Everyone — switch to this after committee approval |
+
+- `WORKSHOP_DURING_REGISTRATION` / `WORKSHOP_AFTER_REGISTRATION` turn each place on or off.
+- Workshop list, fees (`fee_inr`, `fee_usd`), seats: table `workshops` — starter list in `sql/workshops_seed.sql`
+  (**`fee_usd` values are placeholders**). Set `is_active = 0` to hide one.
+- One workshop per time slot per delegate; a *Full Day* workshop blocks both halves of that day.
+- Seats used = paid + seats held while someone is paying (`WORKSHOP_HOLD_MINUTES`, default 30).
+- Before testing payments, clear test bookings: `DELETE FROM workshop_registrations; DELETE FROM addon_order_items; DELETE FROM addon_orders;`
+
+## After registration: add-ons (`add-ons.php`)
+
+From **Check Registration Status** a confirmed delegate can:
+- **Add accompanying persons** (up to 3 in total) at the accompanying fee of the slab running that day
+  (`ACCOMPANY_ADDON_ENABLED`).
+- **Book workshops** (when workshops are open).
+
+Each add-on payment is a separate order (`addon_orders` + `addon_order_items`) with its own Razorpay payment,
+confirmation email and receipt (`addon-receipt.php`). The original registration receipt is not changed.
+
+## Database upgrade (existing XAMPP database)
+
+Run `sql/upgrade_add_missing_columns.sql` (adds new columns and the workshop / add-on tables; safe to run again),
+then import `sql/workshops_seed.sql` once.

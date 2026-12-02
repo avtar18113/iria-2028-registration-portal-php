@@ -89,6 +89,7 @@
         updatePreview();
     }
     function updatePreview() {
+        if (!document.getElementById("preview-name")) { return; }   // badge preview removed from the form
         $("#preview-name").textContent = el.badge.value.trim() || "Dr. Your Name";
         $("#preview-institute").textContent = el.institute.value.trim() || "Institute / Hospital Name";
         var city = el.city.value.trim();
@@ -416,6 +417,39 @@
     }
 
     // =====================================================================
+    // Workshops (optional; section exists only when workshop registration is open)
+    // =====================================================================
+    var wsCards = $$(".ws-card", form);
+
+    function wsClash(a, b) {
+        if (a.dataset.date !== b.dataset.date) { return false; }
+        return a.dataset.slot === "Full Day" || b.dataset.slot === "Full Day" || a.dataset.slot === b.dataset.slot;
+    }
+    function selectedWorkshops() {
+        return wsCards.filter(function (c) { return $("input", c).checked; });
+    }
+    function refreshWorkshops() {
+        var chosen = selectedWorkshops();
+        wsCards.forEach(function (c) {
+            var input = $("input", c);
+            var tag = $(".ws-clash", c);
+            if (input.checked || input.hasAttribute("data-full")) { tag.classList.add("hidden"); return; }
+            var clashWith = chosen.filter(function (o) { return o !== c && wsClash(o, c); })[0];
+            var full = c.classList.contains("cursor-not-allowed");
+            input.disabled = full || !!clashWith;
+            c.classList.toggle("opacity-50", full || !!clashWith);
+            if (clashWith && !full) {
+                tag.textContent = "Same time as " + clashWith.dataset.name;
+                tag.classList.remove("hidden");
+            } else {
+                tag.classList.add("hidden");
+            }
+        });
+        updateSummary();
+    }
+    wsCards.forEach(function (c) { $("input", c).addEventListener("change", refreshWorkshops); });
+
+    // =====================================================================
     // Fare summary (mirrors reg_calculate() in PHP)
     // =====================================================================
     function calc() {
@@ -428,18 +462,22 @@
         var n = accCount();
         var accEach = Number(CFG.accompanyFee) || 0;
         var g = Number(CFG.gstRate) || 0;
-        var out = { card: card, list: list, reg: reg, discount: list - reg, couponOn: couponOn, n: n, accEach: accEach };
+        var ws = selectedWorkshops().map(function (c) { return Number(c.dataset.fee) || 0; });
+        var out = { card: card, list: list, reg: reg, discount: list - reg, couponOn: couponOn, n: n, accEach: accEach, wsCount: ws.length };
         if (IS_USD) {
             out.acc = round2(accEach * n);
-            out.sub = round2(reg + out.acc);
+            out.ws = round2(ws.reduce(function (a, b) { return a + b; }, 0));
+            out.sub = round2(reg + out.acc + out.ws);
             out.gst = round2(out.sub * g);
             out.total = round2(out.sub + out.gst);
             var regInr = Math.round(reg * CFG.rate);
-            var subInr = regInr + Math.round(accEach * CFG.rate) * n;
+            var wsInr = ws.reduce(function (a, b) { return a + Math.round(b * CFG.rate); }, 0);
+            var subInr = regInr + Math.round(accEach * CFG.rate) * n + wsInr;
             out.totalInr = subInr + Math.round(subInr * g);
         } else {
             out.acc = Math.round(accEach) * n;
-            out.sub = Math.round(reg) + out.acc;
+            out.ws = ws.reduce(function (a, b) { return a + Math.round(b); }, 0);
+            out.sub = Math.round(reg) + out.acc + out.ws;
             out.gst = Math.round(out.sub * g);
             out.total = out.sub + out.gst;
         }
@@ -454,6 +492,7 @@
         var h = '<div class="space-y-3">';
         h += '<div class="flex justify-between items-start gap-2 text-sm"><div><span class="text-slate-700 font-medium block">Delegate Tariff</span><span class="text-xs text-slate-400">' + UI.esc(c.card.dataset.label) + '</span></div><span class="font-semibold text-slate-900">' + (c.list > 0 ? fmt(c.list) : "Complimentary") + "</span></div>";
         h += row("Accompanying Guests (" + c.n + ")", fmt(c.acc));
+        if (wsCards.length) { h += row("Workshops (" + c.wsCount + ")", fmt(c.ws)); }
         if (c.couponOn && c.discount > 0) {
             h += '<div class="flex justify-between items-center text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg font-medium text-sm"><span class="text-xs">Coupon (' + UI.esc(el.coupon.value) + ')</span><span class="font-bold">-' + fmt(c.discount) + "</span></div>";
         }
@@ -566,6 +605,7 @@
             line("Mobile / WhatsApp", UI.esc(mobile)) +
             line("Category", UI.esc(c.card.dataset.label)) +
             line("Accompanying Persons", c.n) +
+            (wsCards.length ? line("Workshops", c.wsCount ? UI.esc(selectedWorkshops().map(function (w) { return w.dataset.name; }).join(", ")) : "None") : "") +
             '<div class="flex justify-between py-2 text-base"><span class="font-bold text-slate-900">Amount to Pay</span><span class="font-display font-extrabold text-emerald-700">' + fmt(c.total) + "</span></div>" +
             (IS_USD ? '<p class="text-[11px] text-slate-500">Charged in INR: ' + fmtInr(c.totalInr) + "</p>" : "") +
             "</div>";
@@ -601,6 +641,7 @@
         if (oldCard) { $("input", oldCard).checked = true; }
     }
     setAccompany(accCount());
+    refreshWorkshops();
     if (!badgeEdited) { syncBadge(); } else { updatePreview(); }
     updateSummary();
     if (CFG.error) { UI.toast("Please check your details", CFG.error, "error"); }

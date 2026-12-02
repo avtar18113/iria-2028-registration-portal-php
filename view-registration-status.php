@@ -4,6 +4,7 @@
  * (after payment, or after check-registration-status.php).
  */
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/includes/addons.php';
 
 $srn = (int)($_SESSION['status_srn'] ?? 0);
 $row = reg_fetch_row($conn, $srn);
@@ -59,23 +60,88 @@ include __DIR__ . '/header.php';
 
     <?php include __DIR__ . '/partials/registration_summary.php'; ?>
 
+    <?php
+    $addonOrders = $paid ? reg_addon_orders_paid($conn, (int)$row['srn']) : [];
+    $slotsLeft   = reg_accompany_slots_left($row);
+    $canAddAcc   = $paid && reg_accompany_addon_enabled() && reg_active_slab() && $slotsLeft > 0;
+    $canAddWs    = $paid && reg_workshops_after_registration();
+    ?>
+    <?php if ($paid) { ?>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 flex items-start gap-3">
-            <i data-lucide="presentation" class="w-5 h-5 shrink-0"></i>
-            <div><p class="font-bold">Workshops</p><p class="text-xs mt-0.5">Workshop registration is not open yet. You will be able to book workshops here once it opens.</p></div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="user-plus" class="w-5 h-5"></i></div>
+            <div class="flex-1">
+                <p class="font-display font-bold text-slate-900">Accompanying persons</p>
+                <p class="text-xs text-slate-500 mt-0.5"><?= (int)$row['total_accompany'] ?> of <?= (int)$REG_MAX_ACCOMPANY ?> added. The fee of the slab running on the day you pay applies.</p>
+                <?php if ($canAddAcc) { ?>
+                    <a href="add-ons.php?add=accompany" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold"><i data-lucide="plus" class="w-4 h-4"></i> Add Accompanying Person</a>
+                <?php } elseif ($slotsLeft <= 0) { ?>
+                    <p class="mt-2 text-xs font-semibold text-slate-500">Maximum reached.</p>
+                <?php } else { ?>
+                    <p class="mt-2 text-xs font-semibold text-slate-500">Not open right now.</p>
+                <?php } ?>
+            </div>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700 flex items-start gap-3">
-            <i data-lucide="users" class="w-5 h-5 text-emerald-700 shrink-0"></i>
-            <div><p class="font-bold">Accompanying persons</p><p class="text-xs mt-0.5 text-slate-500">You can add accompanying persons later (maximum <?= (int)$REG_MAX_ACCOMPANY ?> in total). The fee of the slab running at that time applies.</p></div>
+        <div class="rounded-2xl border <?= $canAddWs ? 'border-emerald-200 bg-white' : 'border-sky-200 bg-sky-50' ?> p-5 flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="presentation" class="w-5 h-5"></i></div>
+            <div class="flex-1">
+                <p class="font-display font-bold text-slate-900">Workshops
+                    <?php if (reg_workshop_is_tester()) { ?><span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800">TEST MODE</span><?php } ?>
+                </p>
+                <?php if ($canAddWs) { ?>
+                    <p class="text-xs text-slate-500 mt-0.5">Book pre-conference workshops while seats last.</p>
+                    <a href="add-ons.php?add=workshops" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold"><i data-lucide="calendar-plus" class="w-4 h-4"></i> Book Workshops</a>
+                <?php } else { ?>
+                    <p class="text-xs text-sky-900 mt-0.5">Workshop registration is not open yet. You will be able to book workshops here once it opens.</p>
+                <?php } ?>
+            </div>
         </div>
     </div>
+
+    <?php if ($addonOrders) { ?>
+        <section class="space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="receipt" class="w-5 h-5"></i></div>
+                <div>
+                    <h2 class="font-display text-lg font-bold text-slate-900">Add-on Payments</h2>
+                    <p class="text-xs text-slate-500">Accompanying persons and workshops added after registration</p>
+                </div>
+            </div>
+            <?php foreach ($addonOrders as $ao) {
+                $aoItems = reg_addon_items($conn, (int)$ao['id']);
+                $aoUsd   = ($ao['currency'] ?? 'INR') === 'USD'; ?>
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="file-check-2" class="w-4 h-4 text-gold"></i>
+                            <span class="font-display font-bold text-sm"><?= reg_h($ao['order_no']) ?></span>
+                            <span class="text-[11px] text-slate-300">• Paid <?= reg_h(date('d M Y, h:i A', strtotime((string)$ao['paid_at']))) ?></span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-white/15 text-amber-300"><?= $aoUsd ? 'USD ($)' : 'INR (₹)' ?></span>
+                            <a target="_blank" href="<?= reg_h(reg_addon_receipt_url($ao)) ?>" class="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-amber-300"><i data-lucide="download" class="w-3.5 h-3.5"></i> Receipt</a>
+                        </div>
+                    </div>
+                    <div class="p-5 space-y-2.5 text-sm">
+                        <?php foreach (reg_addon_fee_rows($ao, $aoItems) as [$l, $a, $bold]) { ?>
+                            <div class="flex justify-between gap-3 <?= $bold ? 'pt-2.5 border-t border-dashed border-slate-200 font-bold text-slate-900' : 'text-slate-600' ?>">
+                                <span><?= reg_h($l) ?></span>
+                                <span class="<?= $bold ? 'font-display text-emerald-700' : 'font-semibold text-slate-900' ?> whitespace-nowrap"><?= reg_h($a) ?></span>
+                            </div>
+                        <?php } ?>
+                        <?php if (!empty($ao['razorpay_payment_id'])) { ?>
+                            <p class="pt-1 text-[11px] text-slate-400">Transaction ID: <span class="font-mono"><?= reg_h($ao['razorpay_payment_id']) ?></span></p>
+                        <?php } ?>
+                    </div>
+                </div>
+            <?php } ?>
+        </section>
+    <?php } ?>
+    <?php } ?>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center gap-3">
         <?php if ($paid) { ?>
             <a target="_blank" href="<?= reg_h(reg_receipt_url($row)) ?>" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold"><i data-lucide="download" class="w-4 h-4"></i> Download / Print Receipt</a>
-            <form method="POST" action="controler/email_script.php" class="m-0">
-                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700"><i data-lucide="send" class="w-4 h-4"></i> Resend Confirmation Email</button>
-            </form>
             <?php if (defined('WHATSAPP_GROUP_URL') && WHATSAPP_GROUP_URL !== '') { ?>
                 <a target="_blank" rel="noopener" href="<?= reg_h(WHATSAPP_GROUP_URL) ?>" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#25D366] hover:brightness-95 text-white text-sm font-semibold"><i data-lucide="message-circle" class="w-4 h-4"></i> Join Delegate WhatsApp Group</a>
             <?php } ?>

@@ -1,14 +1,23 @@
-/* IRIA registration — styles that Tailwind utilities don't cover */
+/* IRIA 2028 registration — styles that Tailwind utilities don't cover.
+   Theme (iria2028.com): navy #092c42, dark #082637, teal #087d8a, coral #f59a63,
+   gold #e0ae68, cream #f7f8f4, ink #12334c, muted #607683, border #e0e7e8 */
+:root {
+    --navy: #092c42; --dark: #082637; --teal: #087d8a; --coral: #f59a63; --gold: #e0ae68;
+    --cream: #f7f8f4; --white: #fff; --ink: #12334c; --muted: #607683; --border: #e0e7e8;
+    --hero: #07384c; --shadow: 0 20px 55px rgba(12, 48, 62, .10);
+}
+body { color: var(--ink); }
 
 .hero-pattern {
-    background-color: #065F46;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-                      linear-gradient(135deg, #065F46 0%, #044E3A 60%, #1E1B4B 100%);
-    background-size: 20px 20px, 100% 100%;
+    background-color: var(--hero);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+                      radial-gradient(circle at 85% 20%, rgba(8, 125, 138, .45) 0%, transparent 45%),
+                      linear-gradient(135deg, #07384c 0%, #092c42 55%, #082637 100%);
+    background-size: 20px 20px, 100% 100%, 100% 100%;
 }
 
 .stamp-border {
-    border: 3px dashed #065F46;
+    border: 3px dashed var(--teal);
     box-shadow: 0 0 0 4px #ffffff, 0 10px 25px -5px rgba(0, 0, 0, 0.2);
 }
 
@@ -21,44 +30,44 @@
     width: 100%;
     padding: .625rem .875rem;
     background: #fff;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #c8d4d7;
     border-radius: .75rem;
     font-size: .875rem;
-    color: #0f172a;
+    color: var(--ink);
     transition: border-color .15s, box-shadow .15s;
 }
-.field:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, .18); }
-.field::placeholder { color: #94a3b8; }
+.field:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(8, 125, 138, .18); }
+.field::placeholder { color: #92a5ae; }
 .field.has-error, .has-error .field { border-color: #f43f5e !important; box-shadow: 0 0 0 3px rgba(244, 63, 94, .15); }
-.field-label { display: block; font-size: .75rem; font-weight: 600; color: #334155; margin-bottom: .375rem; }
+.field-label { display: block; font-size: .75rem; font-weight: 600; color: #2e4a5d; margin-bottom: .375rem; }
 .field-error { display: none; font-size: .72rem; color: #e11d48; margin-top: .3rem; font-weight: 500; }
 .has-error .field-error { display: block; }
 .req { color: #f43f5e; }
 
 /* Pills (gender / meal) built from radio inputs */
 .pill { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .375rem;
-        padding: .625rem .5rem; border-radius: .75rem; border: 1px solid #cbd5e1; background: #fff;
+        padding: .625rem .5rem; border-radius: .75rem; border: 1px solid #c8d4d7; background: #fff;
         font-size: .75rem; font-weight: 600; color: #334155; transition: all .15s; }
-.pill:hover { background: #f8fafc; }
-.pill:has(input:checked) { border: 2px solid #059669; background: #ecfdf5; color: #064e3b; font-weight: 700; }
+.pill:hover { background: var(--cream); }
+.pill:has(input:checked) { border: 2px solid var(--teal); background: #e9f6f7; color: #052c33; font-weight: 700; }
 .has-error .pill { border-color: #fda4af; }
 
 /* Selectable cards (membership, category) */
-.choice-card { cursor: pointer; border: 2px solid #e2e8f0; background: #fff; }
-.choice-card:hover { border-color: #34d399; }
-.choice-card:has(input:checked) { border-color: #059669; background: rgba(236, 253, 245, .5); }
-.choice-card .choice-dot { border: 2px solid #cbd5e1; }
-.choice-card:has(input:checked) .choice-dot { border-color: #059669; background: #059669; }
+.choice-card { cursor: pointer; border: 2px solid var(--border); background: #fff; }
+.choice-card:hover { border-color: #66bfc8; }
+.choice-card:has(input:checked) { border-color: var(--teal); background: rgba(233, 246, 247, .65); }
+.choice-card .choice-dot { border: 2px solid #c8d4d7; }
+.choice-card:has(input:checked) .choice-dot { border-color: var(--teal); background: var(--teal); }
 .choice-card:has(input:checked) .choice-dot::after { content: ""; width: 6px; height: 6px; border-radius: 9999px; background: #fff; }
-.choice-card:has(input:checked) .choice-tag { background: #059669; color: #fff; }
-.choice-card:has(input:checked) .choice-icon { background: #059669; color: #fff; }
+.choice-card:has(input:checked) .choice-tag { background: var(--teal); color: #fff; }
+.choice-card:has(input:checked) .choice-icon { background: var(--teal); color: #fff; }
 .has-error .choice-card { border-color: #fda4af; }
 
 .modal-pop { animation: modalPop .18s ease-out; }
 @keyframes modalPop { from { transform: scale(.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: #F1F5F9; }
+::-webkit-scrollbar-track { background: var(--cream); }
 ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 

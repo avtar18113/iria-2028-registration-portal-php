@@ -52,8 +52,8 @@ CREATE TABLE `registration` (
   `regCat`              VARCHAR(200)  DEFAULT NULL,
 
   -- accompanying persons (max 3)
-  `total_accompany`     INT(11)       DEFAULT 0,
-  `accPerson`           INT(11)       DEFAULT NULL,
+  `total_accompany`     INT(11)       DEFAULT 0                   COMMENT 'All accompanying persons (incl. added later)',
+  `accPerson`           INT(11)       DEFAULT NULL                COMMENT 'Accompanying persons paid with the registration',
   `a1name`              VARCHAR(60)   DEFAULT NULL,
   `a1age`               VARCHAR(4)    DEFAULT NULL,
   `accFee1`             INT(11)       DEFAULT NULL,
@@ -66,6 +66,10 @@ CREATE TABLE `registration` (
   `accompany_fee`       VARCHAR(10)   DEFAULT NULL                COMMENT 'INR per person',
   `accompany_total_fee` VARCHAR(10)   DEFAULT NULL,
   `acc_total`           INT(11)       DEFAULT NULL,
+
+  -- workshops chosen during registration
+  `workshop_total`      INT(11)       NOT NULL DEFAULT 0          COMMENT 'INR',
+  `usd_workshop_total`  DECIMAL(10,2) DEFAULT NULL,
 
   -- fees in INR (amount charged)
   `reg_fee`             INT(11)       DEFAULT NULL,
@@ -161,4 +165,101 @@ CREATE TABLE `payment_logs` (
   KEY `idx_log_srn`   (`srn`),
   KEY `idx_log_order` (`order_id`),
   KEY `idx_log_event` (`event`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 4. workshops — the workshop list (fees per form currency, seat limit)
+--    slot: 'Pre Lunch' / 'Post Lunch' / 'Full Day' — a delegate cannot take two
+--    workshops in the same day + slot (Full Day blocks both halves).
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `workshops`;
+CREATE TABLE `workshops` (
+  `id`            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `workshop_name` VARCHAR(255)  NOT NULL,
+  `description`   VARCHAR(500)  DEFAULT NULL,
+  `day_no`        TINYINT UNSIGNED NOT NULL,
+  `workshop_date` DATE          NOT NULL,
+  `slot`          ENUM('Pre Lunch','Post Lunch','Full Day') NOT NULL,
+  `fee_inr`       DECIMAL(10,2) NOT NULL DEFAULT 0          COMMENT 'Indian form fee (INR, + GST)',
+  `fee_usd`       DECIMAL(10,2) NOT NULL DEFAULT 0          COMMENT 'International form fee (USD, + GST)',
+  `seat_limit`    INT UNSIGNED  NOT NULL DEFAULT 50,
+  `is_active`     TINYINT(1)    NOT NULL DEFAULT 1,
+  `sort_order`    INT           NOT NULL DEFAULT 0,
+  `created_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ws_day_slot` (`day_no`, `slot`),
+  KEY `idx_ws_active` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 5. addon_orders — payments made AFTER registration
+--    (extra accompanying persons and/or workshops)
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `addon_orders`;
+CREATE TABLE `addon_orders` (
+  `id`                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_no`            VARCHAR(40)   NOT NULL                 COMMENT 'e.g. IRIA28-AD-7F3A91C2',
+  `ref_token`           VARCHAR(40)   NOT NULL                 COMMENT 'random, used in receipt links',
+  `srn`                 INT(11)       NOT NULL                 COMMENT 'registration.srn',
+  `currency`            CHAR(3)       NOT NULL DEFAULT 'INR',
+  `exchange_rate`       DECIMAL(10,4) DEFAULT NULL,
+  `base_inr`            INT(11)       NOT NULL DEFAULT 0,
+  `gst_inr`             INT(11)       NOT NULL DEFAULT 0,
+  `total_inr`           INT(11)       NOT NULL DEFAULT 0       COMMENT 'amount charged',
+  `usd_base`            DECIMAL(10,2) DEFAULT NULL,
+  `usd_gst`             DECIMAL(10,2) DEFAULT NULL,
+  `usd_total`           DECIMAL(10,2) DEFAULT NULL,
+  `payment_status`      ENUM('pending','paid','failed','cancelled') NOT NULL DEFAULT 'pending',
+  `razorpay_order_id`   VARCHAR(100)  DEFAULT NULL,
+  `razorpay_payment_id` VARCHAR(150)  DEFAULT NULL,
+  `hold_expires_at`     DATETIME      DEFAULT NULL           COMMENT 'workshop seats held until',
+  `paid_at`             DATETIME      DEFAULT NULL,
+  `email_sent`          TINYINT(1)    NOT NULL DEFAULT 0,
+  `created_at`          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`          TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_addon_order_no` (`order_no`),
+  KEY `idx_addon_srn` (`srn`),
+  KEY `idx_addon_rzp` (`razorpay_order_id`),
+  KEY `idx_addon_status` (`payment_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `addon_order_items`;
+CREATE TABLE `addon_order_items` (
+  `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id`    BIGINT UNSIGNED NOT NULL,
+  `item_type`   ENUM('accompany','workshop') NOT NULL,
+  `workshop_id` INT UNSIGNED  DEFAULT NULL,
+  `label`       VARCHAR(255)  NOT NULL                 COMMENT 'workshop name or "Accompanying Person"',
+  `person_name` VARCHAR(60)   DEFAULT NULL,
+  `person_age`  VARCHAR(4)    DEFAULT NULL,
+  `fee_inr`     INT(11)       NOT NULL DEFAULT 0      COMMENT 'before GST',
+  `fee_usd`     DECIMAL(10,2) DEFAULT NULL,
+  `created_at`  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_item_order` (`order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 6. workshop_registrations — every workshop seat (during or after registration)
+--    Seats used = paid rows + pending rows whose hold has not expired.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `workshop_registrations`;
+CREATE TABLE `workshop_registrations` (
+  `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `srn`             INT(11)       NOT NULL,
+  `workshop_id`     INT UNSIGNED  NOT NULL,
+  `source`          ENUM('registration','addon') NOT NULL,
+  `addon_order_id`  BIGINT UNSIGNED DEFAULT NULL,
+  `status`          ENUM('pending','paid','cancelled') NOT NULL DEFAULT 'pending',
+  `fee_inr`         INT(11)       NOT NULL DEFAULT 0,
+  `fee_usd`         DECIMAL(10,2) DEFAULT NULL,
+  `hold_expires_at` DATETIME      DEFAULT NULL,
+  `paid_at`         DATETIME      DEFAULT NULL,
+  `created_at`      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_wr_srn` (`srn`),
+  KEY `idx_wr_workshop_status` (`workshop_id`, `status`),
+  KEY `idx_wr_order` (`addon_order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

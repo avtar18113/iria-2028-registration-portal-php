@@ -18,7 +18,7 @@ $current_date = date('Ymd'); // legacy
 $dollar_to_inr      = 97;     // INR charged per USD on the International form
 $GST_RATE           = 0.18;
 $REG_MAX_ACCOMPANY  = 3;
-$REG_CLOSED_URL     = 'https://concepttc.com/registration/iria2028/closed.html';
+$REG_CLOSED_URL     = 'https://iria2028.com/';
 
 // -------------------------------------------------------------------------
 // Categories
@@ -47,31 +47,31 @@ $REG_CATEGORIES = [
 $REG_SLABS = [
     [
         'key' => 'early', 'name' => 'Early Bird',
-        'from' => '2000-01-01', 'to' => '2027-12-10',
+        'from' => '2000-01-01', 'to' => '2027-06-30',
         'india'         => ['member' => 9000,  'plm' => 8000,  'emeritus' => 0, 'non_member' => 10000, 'trade' => 10000, 'accompany' => 7500],
         'international' => ['radiologist' => 300, 'resident' => 250, 'allied' => 250, 'accompany' => 200],
     ],
     [
         'key' => 'discounted', 'name' => 'Discounted',
-        'from' => '2027-12-11', 'to' => '2027-12-20',
+        'from' => '2027-07-01', 'to' => '2027-09-30',
         'india'         => ['member' => 10500, 'plm' => 9000,  'emeritus' => 0, 'non_member' => 11500, 'trade' => 11500, 'accompany' => 8000],
         'international' => ['radiologist' => 350, 'resident' => 300, 'allied' => 300, 'accompany' => 250],
     ],
     [
         'key' => 'regular', 'name' => 'Regular',
-        'from' => '2027-12-21', 'to' => '2027-12-28',
+        'from' => '2027-10-01', 'to' => '2027-11-30',
         'india'         => ['member' => 11500, 'plm' => 10000, 'emeritus' => 0, 'non_member' => 13000, 'trade' => 13000, 'accompany' => 9000],
         'international' => ['radiologist' => 400, 'resident' => 350, 'allied' => 350, 'accompany' => 300],
     ],
     [
         'key' => 'late', 'name' => 'Late',
-        'from' => '2027-12-29', 'to' => '2028-01-05',
+        'from' => '2027-12-01', 'to' => '2028-01-31',
         'india'         => ['member' => 13000, 'plm' => 11000, 'emeritus' => 0, 'non_member' => 15000, 'trade' => 15000, 'accompany' => 10000],
         'international' => ['radiologist' => 450, 'resident' => 400, 'allied' => 400, 'accompany' => 350],
     ],
     [
         'key' => 'spot', 'name' => 'Spot',
-        'from' => '2028-01-06', 'to' => '2028-01-10',
+        'from' => '2028-02-01', 'to' => '2028-02-06',
         'india'         => ['member' => 20000, 'plm' => 15000, 'emeritus' => 0, 'non_member' => 20000, 'trade' => 20000, 'accompany' => 15000],
         'international' => ['radiologist' => 600, 'resident' => 500, 'allied' => 500, 'accompany' => 400],
     ],
@@ -111,7 +111,7 @@ if (!function_exists('reg_find_slab')) {
         return null;
     }
 
-    /** "Till 10th Dec 2027" style label for a slab. */
+    /** "Till 10th Dec 2026" style label for a slab. */
     function reg_slab_label(array $slab): string
     {
         $to = strtotime($slab['to']);

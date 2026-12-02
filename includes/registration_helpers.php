@@ -10,6 +10,7 @@
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../slab.php';
 require_once __DIR__ . '/countries.php';
+require_once __DIR__ . '/workshops.php';
 
 if (!defined('REG_MEMBER_SESSION_TTL')) {
     define('REG_MEMBER_SESSION_TTL', 7200); // a membership verification is valid for 2 hours
@@ -266,21 +267,25 @@ if (!function_exists('reg_session_start')) {
     // International: USD with 2 decimals; the INR amount actually charged is
     // calculated component-wise at $dollar_to_inr.
     // ---------------------------------------------------------------------
-    function reg_calculate(string $formType, float $regFee, float $accFeeEach, int $accCount): array
+    function reg_calculate(string $formType, float $regFee, float $accFeeEach, int $accCount, array $workshopFees = []): array
     {
         $gstRate  = (float)$GLOBALS['GST_RATE'];
         $rate     = (float)$GLOBALS['dollar_to_inr'];
         $accCount = max(0, min((int)$GLOBALS['REG_MAX_ACCOMPANY'], $accCount));
+        $workshopFees = array_map('floatval', array_values($workshopFees));
 
         if ($formType === 'international') {
             $usdAcc = round($accFeeEach * $accCount, 2);
-            $usdSub = round($regFee + $usdAcc, 2);
+            $usdWs  = round(array_sum($workshopFees), 2);
+            $usdSub = round($regFee + $usdAcc + $usdWs, 2);
             $usdGst = round($usdSub * $gstRate, 2);
 
             $inrReg     = (int)round($regFee * $rate);
             $inrAccEach = (int)round($accFeeEach * $rate);
             $inrAcc     = $inrAccEach * $accCount;
-            $inrSub     = $inrReg + $inrAcc;
+            $inrWsEach  = array_map(function ($f) use ($rate) { return (int)round($f * $rate); }, $workshopFees);
+            $inrWs      = array_sum($inrWsEach);
+            $inrSub     = $inrReg + $inrAcc + $inrWs;
             $inrGst     = (int)round($inrSub * $gstRate);
 
             return [
@@ -288,20 +293,24 @@ if (!function_exists('reg_session_start')) {
                 'exchange_rate' => $rate,
                 'acc_count'     => $accCount,
                 'usd' => [
-                    'reg_fee'      => round($regFee, 2),
-                    'acc_fee_each' => round($accFeeEach, 2),
-                    'acc_total'    => $usdAcc,
-                    'subtotal'     => $usdSub,
-                    'gst'          => $usdGst,
-                    'gtotal'       => round($usdSub + $usdGst, 2),
+                    'reg_fee'        => round($regFee, 2),
+                    'acc_fee_each'   => round($accFeeEach, 2),
+                    'acc_total'      => $usdAcc,
+                    'workshop_fees'  => $workshopFees,
+                    'workshop_total' => $usdWs,
+                    'subtotal'       => $usdSub,
+                    'gst'            => $usdGst,
+                    'gtotal'         => round($usdSub + $usdGst, 2),
                 ],
                 'inr' => [
-                    'reg_fee'      => $inrReg,
-                    'acc_fee_each' => $inrAccEach,
-                    'acc_total'    => $inrAcc,
-                    'subtotal'     => $inrSub,
-                    'gst'          => $inrGst,
-                    'gtotal'       => $inrSub + $inrGst,
+                    'reg_fee'        => $inrReg,
+                    'acc_fee_each'   => $inrAccEach,
+                    'acc_total'      => $inrAcc,
+                    'workshop_fees'  => $inrWsEach,
+                    'workshop_total' => $inrWs,
+                    'subtotal'       => $inrSub,
+                    'gst'            => $inrGst,
+                    'gtotal'         => $inrSub + $inrGst,
                 ],
             ];
         }
@@ -309,7 +318,9 @@ if (!function_exists('reg_session_start')) {
         $inrReg     = (int)round($regFee);
         $inrAccEach = (int)round($accFeeEach);
         $inrAcc     = $inrAccEach * $accCount;
-        $inrSub     = $inrReg + $inrAcc;
+        $inrWsEach  = array_map(function ($f) { return (int)round($f); }, $workshopFees);
+        $inrWs      = array_sum($inrWsEach);
+        $inrSub     = $inrReg + $inrAcc + $inrWs;
         $inrGst     = (int)round($inrSub * $gstRate);
 
         return [
@@ -318,12 +329,14 @@ if (!function_exists('reg_session_start')) {
             'acc_count'     => $accCount,
             'usd'           => null,
             'inr' => [
-                'reg_fee'      => $inrReg,
-                'acc_fee_each' => $inrAccEach,
-                'acc_total'    => $inrAcc,
-                'subtotal'     => $inrSub,
-                'gst'          => $inrGst,
-                'gtotal'       => $inrSub + $inrGst,
+                'reg_fee'        => $inrReg,
+                'acc_fee_each'   => $inrAccEach,
+                'acc_total'      => $inrAcc,
+                'workshop_fees'  => $inrWsEach,
+                'workshop_total' => $inrWs,
+                'subtotal'       => $inrSub,
+                'gst'            => $inrGst,
+                'gtotal'         => $inrSub + $inrGst,
             ],
         ];
     }
@@ -335,7 +348,10 @@ if (!function_exists('reg_session_start')) {
     function reg_fee_rows(array $row): array
     {
         $rows   = [];
-        $n      = (int)($row['total_accompany'] ?? 0);
+        // accompanying persons PAID WITH THE REGISTRATION (later add-ons have their own receipts)
+        $n      = (int)($row['accPerson'] ?? $row['total_accompany'] ?? 0);
+        $wsInr  = (int)($row['workshop_total'] ?? 0);
+        $wsUsd  = (float)($row['usd_workshop_total'] ?? 0);
         $coupon = trim((string)($row['coupon_code'] ?? ''));
         $gstPct = rtrim(rtrim(number_format((float)$GLOBALS['GST_RATE'] * 100, 2), '0'), '.');
         $isUsd  = ($row['currency'] ?? 'INR') === 'USD' && isset($row['usd_gtotal']) && $row['usd_gtotal'] !== '';
@@ -345,6 +361,9 @@ if (!function_exists('reg_session_start')) {
             $rows[] = ['Registration Fee' . ($coupon !== '' ? " (coupon {$coupon})" : ''), $f($row['usd_reg_fee']), false];
             if ($n > 0) {
                 $rows[] = ["Accompanying Fee ({$n} × " . $f($row['usd_acc_fee']) . ')', $f((float)$row['usd_acc_fee'] * $n), false];
+            }
+            if ($wsUsd > 0) {
+                $rows[] = ['Workshops', $f($wsUsd), false];
             }
             $rows[] = ['Subtotal', $f($row['usd_total']), false];
             $rows[] = ["GST ({$gstPct}%)", $f($row['usd_gst']), false];
@@ -366,6 +385,9 @@ if (!function_exists('reg_session_start')) {
         if ($n > 0) {
             $rows[] = ["Accompanying Fee ({$n} person" . ($n > 1 ? 's' : '') . ')', $f($accTotal), false];
         }
+        if ($wsInr > 0) {
+            $rows[] = ['Workshops', $f($wsInr), false];
+        }
         $rows[] = ['Subtotal', $f($row['total'] ?? 0), false];
         $rows[] = ["GST ({$gstPct}%)", $f($row['gst'] ?? 0), false];
         $rows[] = ['Total Payable', $f($row['gtotal'] ?? 0), true];
@@ -382,6 +404,8 @@ if (!function_exists('reg_session_start')) {
         foreach ($post as $k => $v) {
             if (is_scalar($v) && !in_array($k, ['coupon_code', 'termsCheck'], true)) {
                 $keep[$k] = reg_cut((string)$v, 1000);
+            } elseif ($k === 'workshops' && is_array($v)) {
+                $keep[$k] = array_slice(array_map('intval', $v), 0, 20);
             }
         }
         $_SESSION['reg_old'] = $keep;
@@ -390,7 +414,13 @@ if (!function_exists('reg_session_start')) {
     function reg_old(string $key, string $default = ''): string
     {
         $old = $GLOBALS['REG_OLD'] ?? [];
-        return array_key_exists($key, $old) ? (string)$old[$key] : $default;
+        return (array_key_exists($key, $old) && is_scalar($old[$key])) ? (string)$old[$key] : $default;
+    }
+
+    function reg_old_list(string $key): array
+    {
+        $old = $GLOBALS['REG_OLD'] ?? [];
+        return (isset($old[$key]) && is_array($old[$key])) ? $old[$key] : [];
     }
 
     function reg_sel(string $key, string $value, string $default = ''): string
@@ -504,6 +534,8 @@ if (!function_exists('reg_session_start')) {
             mysqli_rollback($conn);
             return ['row' => $row, 'newly_paid' => false];
         }
+        mysqli_query($conn, "UPDATE workshop_registrations SET status = 'paid', paid_at = NOW(), hold_expires_at = NULL
+            WHERE srn = {$srn} AND source = 'registration' AND status = 'pending'");
         mysqli_commit($conn);
         return ['row' => reg_fetch_row($conn, $srn), 'newly_paid' => true];
     }
@@ -517,6 +549,27 @@ if (!function_exists('reg_session_start')) {
             return '+' . $code . ' ' . substr($m, strlen($code));
         }
         return $m;
+    }
+
+    /** True on localhost or when SHOW_ERRORS is on — used to show technical details on screen. */
+    function reg_debug_mode(): bool
+    {
+        return (defined('SHOW_ERRORS') && SHOW_ERRORS)
+            || in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+    }
+
+    /** Columns from $columns that the table does not have. */
+    function reg_missing_columns(mysqli $conn, string $table, array $columns): array
+    {
+        $res = mysqli_query($conn, 'SHOW COLUMNS FROM `' . str_replace('`', '', $table) . '`');
+        if (!$res) {
+            return [];
+        }
+        $have = [];
+        while ($r = mysqli_fetch_assoc($res)) {
+            $have[strtolower($r['Field'])] = true;
+        }
+        return array_values(array_filter($columns, function ($c) use ($have) { return !isset($have[strtolower($c)]); }));
     }
 
     function reg_receipt_url(array $row): string

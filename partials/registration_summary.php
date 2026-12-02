@@ -26,6 +26,7 @@ if ($__paid) {
         $__details[] = ['calendar-check', 'Payment Date', date('d M Y, h:i A', strtotime((string)$row['paid_at']))];
     }
 }
+$__ws  = isset($conn) ? reg_delegate_workshops($conn, (int)$row['srn'], $__paid ? ['paid'] : ['pending', 'paid']) : [];
 $__acc = [];
 for ($__i = 1; $__i <= 3; $__i++) {
     if (trim((string)$row["a{$__i}name"]) !== '') {
@@ -54,6 +55,20 @@ for ($__i = 1; $__i <= 3; $__i++) {
                 <ul class="space-y-1.5">
                     <?php foreach ($__acc as $__n => [$__an, $__aa]) { ?>
                         <li class="flex items-center gap-2 text-sm"><span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center"><?= $__n + 1 ?></span><span class="font-medium text-slate-800"><?= reg_h($__an) ?></span><?php if ($__aa !== '') { ?><span class="text-slate-400 text-xs">(<?= reg_h($__aa) ?> yrs)</span><?php } ?></li>
+                    <?php } ?>
+                </ul>
+            </div>
+        <?php } ?>
+        <?php if ($__ws) { ?>
+            <div class="px-6 py-4 border-t border-slate-100">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Workshops</p>
+                <ul class="space-y-2">
+                    <?php foreach ($__ws as $__w) { ?>
+                        <li class="flex items-start gap-2 text-sm">
+                            <i data-lucide="presentation" class="w-4 h-4 text-emerald-700 mt-0.5 shrink-0"></i>
+                            <span><span class="font-semibold text-slate-800"><?= reg_h($__w['workshop_name']) ?></span>
+                                <span class="block text-xs text-slate-500"><?= reg_h(reg_workshop_when($__w)) ?><?= $__w['status'] === 'pending' ? ' • seat held while you pay' : '' ?></span></span>
+                        </li>
                     <?php } ?>
                 </ul>
             </div>

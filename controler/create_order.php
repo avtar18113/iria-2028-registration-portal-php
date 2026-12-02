@@ -27,6 +27,23 @@ if ($amountInr <= 0) {
     reg_redirect('../check-out.php');
 }
 
+// Workshops chosen with the registration: still seats? then hold them again while paying
+$pendingWs = reg_delegate_workshops($conn, $srn, ['pending']);
+$pendingWs = array_values(array_filter($pendingWs, function ($w) { return $w['source'] === 'registration'; }));
+if ($pendingWs) {
+    $list = reg_workshop_list($conn, $srn);
+    foreach ($pendingWs as $w) {
+        $wid = (int)$w['workshop_id'];
+        if (!isset($list[$wid]) || $list[$wid]['seats_left'] <= 0) {
+            reg_flash('danger', '"' . $w['workshop_name'] . '" is now full. Please edit your registration and choose another workshop.');
+            reg_redirect('../check-out.php');
+        }
+    }
+    $hold = reg_hold_minutes();
+    mysqli_query($conn, "UPDATE workshop_registrations SET hold_expires_at = NOW() + INTERVAL {$hold} MINUTE
+        WHERE srn = {$srn} AND source = 'registration' AND status = 'pending'");
+}
+
 $order = rzp_create_order($amountInr * 100, 'REG-' . $srn . '-' . $row['refid'], [
     'srn'      => (string)$srn,
     'email'    => (string)$row['email'],
