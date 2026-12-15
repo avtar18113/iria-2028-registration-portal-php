@@ -144,13 +144,38 @@ if ($countryIsIndia ? !preg_match('/^\d{6}$/', $pincode) : !preg_match('/^[A-Z0-
 // api/verify-membership.php counts. The browser's hidden fields are ignored.
 // -----------------------------------------------------------------------------
 $apiMember = $in('api_member', 10);
-if (!in_array($apiMember, ['Yes', 'No'], true)) {
+$memberChoices = $formType === 'india' ? ['Yes', 'No', 'PP'] : ['Yes', 'No'];
+if (!in_array($apiMember, $memberChoices, true)) {
     $fail('Please tell us whether you are an IRIA member.');
 }
 
 $isMember     = false;
 $membershipNo = '';
 $memberType   = null;
+$compCatKey   = null;   // Past President category key, from complementary_person_allow
+
+if ($apiMember === 'PP') {
+    // Past President — only an email match stored by api/verify-complimentary.php counts
+    $vc   = reg_get_verified_comp();
+    $comp = $vc ? reg_comp_lookup($conn, $vc['email']) : null;   // re-check: still active?
+    if (!$vc || !$comp || (int)$comp['id'] !== (int)$vc['id']) {
+        $fail('Your Past President verification has expired. Please verify your email again.');
+    }
+    if (strtolower($email) !== strtolower(trim((string)$comp['email']))) {
+        $fail('Please use the verified email (' . $comp['email'] . ') for your Past President registration.');
+    }
+    $usedReg = reg_comp_used_registration($conn, $comp);
+    if ($usedReg) {
+        $fail('A complimentary registration is already confirmed for this email (' . $usedReg['rid'] . ').');
+    }
+    $compCatKey = reg_comp_category_key($comp);
+    if ($compCatKey === null) {
+        $fail('Your complimentary category is not set up yet. Please contact the registration desk.');
+    }
+    $isMember     = true;
+    $memberType   = 'PP';
+    $membershipNo = reg_cut((string)($comp['folio_no'] ?? ''), 50);
+}
 
 if ($apiMember === 'Yes') {
     $vm = reg_get_verified_member();
@@ -174,7 +199,9 @@ if ($apiMember === 'Yes') {
 // -----------------------------------------------------------------------------
 $categories = reg_categories_for($formType, $slab);
 $catKey     = $in('reg_cat', 30);
-$allowed    = reg_allowed_category_keys($formType, $categories, $isMember, $memberType);
+$allowed    = $compCatKey !== null
+    ? [$compCatKey]                                                   // Past President: only that category
+    : reg_allowed_category_keys($formType, $categories, $isMember, $memberType);
 if (!in_array($catKey, $allowed, true)) {
     $fail('Please select a valid registration category.');
 }
@@ -244,7 +271,7 @@ $calc = reg_calculate($formType, $regFee, reg_accompany_fee($formType, $slab), (
 $inr  = $calc['inr'];
 $usd  = $calc['usd'];
 
-if ($inr['gtotal'] <= 0 && $catKey !== 'emeritus') {
+if ($inr['gtotal'] <= 0 && !in_array($category['member_type'] ?? null, ['EM', 'PP'], true)) {
     $fail('The fee could not be calculated. Please contact the registration desk.');
 }
 
@@ -309,7 +336,7 @@ $data = [
     'coupon_price'        => $couponPrice,
     'refid'               => $refid,
     'p_status'            => 'Pending',
-    'ref'                 => 'IRIA 2027',
+    'ref'                 => CONF_NAME,
     'reg_mode'            => 'Online',
     'payment_mode'        => 'Payment Gateway',
     'sendmail'            => '0',

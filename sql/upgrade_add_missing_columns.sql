@@ -118,3 +118,31 @@ CREATE TABLE IF NOT EXISTS `workshop_registrations` (
   KEY `idx_wr_workshop_status` (`workshop_id`, `status`),
   KEY `idx_wr_order` (`addon_order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 7. complementary_person_allow — Past Presidents and other complimentary delegates
+--    (sample row: sql/complementary_person_allow.sql)
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `complementary_person_allow` (
+  `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  `year`            SMALLINT UNSIGNED NOT NULL                COMMENT 'Conference year, e.g. 2028',
+  `folio_no`        VARCHAR(50)   DEFAULT NULL                COMMENT 'IRIA membership / folio number',
+  `title`           VARCHAR(10)   DEFAULT NULL                COMMENT 'Dr. / Prof. / Mr. / Ms.',
+  `name`            VARCHAR(150)  NOT NULL,
+  `email`           VARCHAR(150)  NOT NULL                    COMMENT 'Used to verify on the registration form',
+  `mobile`          VARCHAR(20)   DEFAULT NULL,
+  `category`        VARCHAR(30)   NOT NULL DEFAULT 'past_president' COMMENT 'Category key in slab.php',
+  `designation`     VARCHAR(150)  DEFAULT NULL                COMMENT 'e.g. Past President 2019',
+  `city`            VARCHAR(80)   DEFAULT NULL,
+  `state`           VARCHAR(80)   DEFAULT NULL,
+  `remarks`         VARCHAR(255)  DEFAULT NULL,
+  `is_active`       TINYINT(1)    NOT NULL DEFAULT 1          COMMENT '1 = allowed, 0 = blocked',
+  `registered_srn`  INT UNSIGNED  DEFAULT NULL                COMMENT 'registration.srn once confirmed',
+  `registered_at`   DATETIME      DEFAULT NULL,
+  `created_at`      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`      TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_comp_year_email` (`year`, `email`),
+  KEY `idx_comp_category` (`category`),
+  KEY `idx_comp_folio` (`folio_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

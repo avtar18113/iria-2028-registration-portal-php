@@ -30,7 +30,10 @@
         accCount: $("#acc-count"), accInput: $("#total_accompany"),
         coupon: $("#coupon_code"), couponBtn: $("#verifyCoupon"), couponStatus: $("#couponStatus"),
         couponOk: $("#coupon_verified"), couponPrice: $("#coupon_fixed_price"),
-        submit: $("#submitBtn")
+        submit: $("#submitBtn"),
+        // Past President (Indian form only)
+        ppDrawer: $("#pp-verify-drawer"), ppEmail: $("#pp_email"), ppBtn: $("#ppVerify"),
+        ppStatus: $("#ppStatus"), ppVerified: $("#pp_verified"), ppCategory: $("#pp_category")
     };
 
     // =====================================================================
@@ -178,19 +181,124 @@
         el.memberInput.value = "";
     }
     function applyMemberChoice() {
-        var yes = radioVal("api_member") === "Yes";
-        el.drawer.classList.toggle("hidden", !yes);
-        if (!yes) { el.memberInput.value = ""; }
+        var choice = radioVal("api_member");
+        el.drawer.classList.toggle("hidden", choice !== "Yes");
+        if (choice !== "Yes") { el.memberInput.value = ""; }
+        if (el.ppDrawer) { el.ppDrawer.classList.toggle("hidden", choice !== "PP"); }
     }
 
     $$('input[name="api_member"]').forEach(function (r) {
         r.addEventListener("change", function () {
             resetMembership();
+            resetPastPresident();
             applyMemberChoice();
             updateCategories(true);
             if (radioVal("api_member") === "Yes") { setTimeout(function () { el.memberInput.focus(); }, 50); }
+            if (radioVal("api_member") === "PP" && el.ppEmail) {
+                if (!el.ppEmail.value && el.email.value) { el.ppEmail.value = el.email.value.trim(); }
+                setTimeout(function () { el.ppEmail.focus(); }, 50);
+            }
         });
     });
+
+    // =====================================================================
+    // Past President — verified by email (complementary_person_allow table)
+    // =====================================================================
+    function isPpVerified() {
+        return !!el.ppVerified && radioVal("api_member") === "PP" && el.ppVerified.value === "1" && el.ppCategory.value !== "";
+    }
+    function setPpStatus(type, text) {
+        if (!el.ppStatus) { return; }
+        var map = { ok: ["text-emerald-700", "check-circle-2"], err: ["text-rose-600", "x-circle"], wait: ["text-slate-500", "loader-2"], info: ["text-amber-800", "info"] };
+        var m = map[type] || map.info;
+        el.ppStatus.className = "text-xs mt-2 flex items-center gap-1.5 font-medium " + m[0];
+        el.ppStatus.innerHTML = '<i data-lucide="' + m[1] + '" class="w-3.5 h-3.5' + (type === "wait" ? " animate-spin" : "") + '"></i><span>' + UI.esc(text) + "</span>";
+        UI.icons();
+    }
+    function lockEmail(email) {
+        el.email.value = email;
+        el.email.readOnly = true;
+        el.email.classList.add("bg-slate-50");
+        el.email.title = "Verified email — change it in the Past President box above";
+    }
+    function unlockEmail() {
+        el.email.readOnly = false;
+        el.email.classList.remove("bg-slate-50");
+        el.email.title = "";
+    }
+    function markPpVerified(email, name, category) {
+        el.ppVerified.value = "1";
+        el.ppCategory.value = category;
+        el.ppEmail.value = email;
+        lockEmail(email);
+        setPpStatus("ok", "Verified: " + name + " — registration fee waived.");
+        el.ppBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Verified</span>';
+        el.ppBtn.className = "px-5 py-2.5 bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 shrink-0 cursor-default";
+        el.ppBtn.disabled = true;
+        UI.icons();
+    }
+    function resetPastPresident(keepMessage) {
+        if (!el.ppVerified) { return; }
+        var was = el.ppVerified.value === "1";
+        el.ppVerified.value = "0";
+        el.ppCategory.value = "";
+        el.ppBtn.disabled = false;
+        el.ppBtn.innerHTML = '<i data-lucide="shield-check" class="w-4 h-4"></i><span>Verify Email</span>';
+        el.ppBtn.className = "px-5 py-2.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0";
+        if (was) { unlockEmail(); }
+        if (!keepMessage) { setPpStatus("info", "Your registration fee is waived. Accompanying persons and workshops are charged as usual."); }
+        UI.icons();
+    }
+
+    if (el.ppBtn) {
+        el.ppEmail.addEventListener("input", function () {
+            if (el.ppVerified.value === "1") { resetPastPresident(); updateCategories(); }
+        });
+        el.ppEmail.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); el.ppBtn.click(); } });
+        el.ppBtn.addEventListener("click", function () {
+            if (el.ppVerified.value === "1") { return; }
+            var email = el.ppEmail.value.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setPpStatus("err", "Please enter a valid email address."); el.ppEmail.focus(); return; }
+
+            el.ppBtn.disabled = true;
+            setPpStatus("wait", "Checking…");
+            fetch("./api/verify-complimentary.php", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email })
+            }).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (json) { return { ok: res.ok, json: json }; });
+            }).then(function (r) {
+                var json = r.json || {};
+                var p = json.data && json.data.person;
+                if (!r.ok || !json.success || !p || !p.category) {
+                    resetPastPresident(true);
+                    setPpStatus("err", json.message || "This email could not be verified.");
+                    return;
+                }
+                markPpVerified(p.email, p.name, p.category);
+
+                var t = String(p.title || "").replace(/\./g, "").trim().toLowerCase();
+                if (t && !el.title.value) {
+                    var opt = $$("option", el.title).filter(function (o) { return o.value.toLowerCase() === t; })[0];
+                    if (opt) { el.title.value = opt.value; }
+                }
+                fillIfEmpty(el.fname, p.first_name);
+                fillIfEmpty(el.lname, p.last_name);
+                fillIfEmpty(el.state, p.state);
+                fillIfEmpty(el.city, p.city);
+                syncBadge();
+                UI.toast("Email verified", "Welcome " + p.name + ". Your complimentary " + (p.category_label || "category") + " registration is unlocked.", "success");
+            }).catch(function (e) {
+                console.error("Past President verification error:", e);
+                resetPastPresident(true);
+                setPpStatus("err", "Server error. Please try again.");
+            }).then(function () {
+                if (el.ppVerified.value !== "1") { el.ppBtn.disabled = false; }
+                updateCategories();
+            });
+        });
+    }
     el.verifyBy.addEventListener("change", function () { setVerifyPlaceholder(); resetMembership(); updateCategories(); });
     el.memberInput.addEventListener("input", function () {
         if (el.memberVerified.value === "1") { resetMembership(); updateCategories(); }
@@ -270,9 +378,11 @@
     function allowedKeys() {
         var choice = radioVal("api_member");
         if (!choice) { return []; }
+        if (choice === "PP") { return isPpVerified() ? [el.ppCategory.value] : []; }
         var memberType = isMemberVerified() ? memberTypeOf(el.memberNo.value) : null;
         return cards.filter(function (c) {
             var t = c.dataset.memberType || "";
+            if (t === "PP") { return false; }   // Past President only through email verification
             if (IS_INTL) { return true; }
             if (choice === "Yes") { return memberType !== null && t === memberType; }
             return t === "";
@@ -296,6 +406,8 @@
             el.catEmptyText.textContent = "Answer “Are you an IRIA Member?” above to see your categories.";
         } else if (choice === "Yes" && !isMemberVerified() && !IS_INTL) {
             el.catEmptyText.textContent = "Verify your membership above to unlock your member category.";
+        } else if (choice === "PP" && !isPpVerified()) {
+            el.catEmptyText.textContent = "Verify your email above to unlock the complimentary Past President category.";
         }
 
         if (!choice) {
@@ -304,6 +416,9 @@
         } else if (IS_INTL) {
             el.tariffLabel.textContent = "Showing International Tariffs (USD)";
             el.tariffLabel.className = "text-xs font-semibold text-indigo-800 bg-indigo-100 px-2.5 py-1 rounded-full";
+        } else if (choice === "PP") {
+            el.tariffLabel.textContent = isPpVerified() ? "Complimentary Registration" : "Verify email to continue";
+            el.tariffLabel.className = "text-xs font-semibold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full";
         } else if (choice === "Yes") {
             el.tariffLabel.textContent = isMemberVerified() ? "Showing IRIA Member Tariff" : "Verify membership to continue";
             el.tariffLabel.className = "text-xs font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full";
@@ -315,7 +430,8 @@
         if (announce && choice) {
             UI.toast("Registration categories updated",
                 IS_INTL ? "International tariffs are shown in USD." :
-                    (choice === "Yes" ? "Verify your membership to unlock the member tariff." : "Showing non-member tariffs."), "info");
+                    (choice === "Yes" ? "Verify your membership to unlock the member tariff." :
+                        (choice === "PP" ? "Verify your email to unlock the complimentary category." : "Showing non-member tariffs.")), "info");
         }
         updatePreview();
         updateSummary();
@@ -540,8 +656,9 @@
         $$(".has-error", form).forEach(function (b) { b.classList.remove("has-error"); });
 
         var choice = radioVal("api_member");
-        if (!choice) { add("api_member", "Please select Yes or No."); }
+        if (!choice) { add("api_member", "Please choose one option."); }
         else if (choice === "Yes" && !isMemberVerified()) { add("membership", "Please verify your membership, or select the non-member option."); }
+        else if (choice === "PP" && !isPpVerified()) { add("pp_email", "Please verify your email, or choose another option."); }
 
         if (!el.title.value) { add("title", "Select a title."); }
         if (!el.fname.value.trim()) { add("fname", "Enter your first name."); }
@@ -634,6 +751,10 @@
         setMemberStatus("ok", "Verified: " + (CFG.prefilledMember.name || "") + " (" + CFG.prefilledMember.membership_no + ")");
         el.memberBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Verified</span>';
         el.memberBtn.disabled = true;
+    }
+    if (CFG.prefilledComp && radioVal("api_member") === "PP" && el.ppVerified) {
+        // Back after a server-side error: Past President email still verified in the session
+        markPpVerified(CFG.prefilledComp.email, CFG.prefilledComp.name || "", CFG.prefilledComp.category);
     }
     updateCategories(false);
     if (CFG.old.reg_cat) {

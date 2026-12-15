@@ -23,13 +23,16 @@ $REG_CLOSED_URL     = 'https://iria2028.com/';
 // -------------------------------------------------------------------------
 // Categories
 // member_type: 'EM' = Emeritus, 'PLM' = Provisional Life Member,
-//              'MEMBER' = any other verified IRIA member, null = no membership needed
+//              'MEMBER' = any other verified IRIA member, null = no membership needed,
+//              'PP' = Past President — verified by email against the
+//                     complementary_person_allow table (category column = key below)
 // -------------------------------------------------------------------------
 $REG_CATEGORIES = [
     'india' => [
         'member'     => ['label' => 'IRIA Members',                       'member_type' => 'MEMBER', 'badge' => 'IRIA MEMBER',  'desc' => 'Verified IRIA member — full scientific access & conference kit'],
         'plm'        => ['label' => 'Provisional Life Members',           'member_type' => 'PLM',    'badge' => 'PLM DELEGATE', 'desc' => 'Verified Provisional Life Member — full scientific access'],
         'emeritus'   => ['label' => 'Emeritus Member',                    'member_type' => 'EM',     'badge' => 'EMERITUS',     'desc' => 'Verified Emeritus member — complimentary registration'],
+        'past_president' => ['label' => 'Past President',                 'member_type' => 'PP',     'badge' => 'PAST PRESIDENT', 'desc' => 'IRIA Past President — complimentary registration (verified by email)'],
         'non_member' => ['label' => 'Non-Member Radiologist / Resident',  'member_type' => null,     'badge' => 'DELEGATE',     'desc' => 'Non-member radiologists & residents — full scientific access'],
         'trade'      => ['label' => 'Trade',                              'member_type' => null,     'badge' => 'TRADE',        'desc' => 'Medical device, pharma & industry professionals'],
     ],
@@ -48,31 +51,31 @@ $REG_SLABS = [
     [
         'key' => 'early', 'name' => 'Early Bird',
         'from' => '2000-01-01', 'to' => '2027-06-30',
-        'india'         => ['member' => 9000,  'plm' => 8000,  'emeritus' => 0, 'non_member' => 10000, 'trade' => 10000, 'accompany' => 7500],
+        'india'         => ['member' => 9000,  'plm' => 8000,  'emeritus' => 0, 'past_president' => 0, 'non_member' => 10000, 'trade' => 10000, 'accompany' => 7500],
         'international' => ['radiologist' => 300, 'resident' => 250, 'allied' => 250, 'accompany' => 200],
     ],
     [
         'key' => 'discounted', 'name' => 'Discounted',
         'from' => '2027-07-01', 'to' => '2027-09-30',
-        'india'         => ['member' => 10500, 'plm' => 9000,  'emeritus' => 0, 'non_member' => 11500, 'trade' => 11500, 'accompany' => 8000],
+        'india'         => ['member' => 10500, 'plm' => 9000,  'emeritus' => 0, 'past_president' => 0, 'non_member' => 11500, 'trade' => 11500, 'accompany' => 8000],
         'international' => ['radiologist' => 350, 'resident' => 300, 'allied' => 300, 'accompany' => 250],
     ],
     [
         'key' => 'regular', 'name' => 'Regular',
         'from' => '2027-10-01', 'to' => '2027-11-30',
-        'india'         => ['member' => 11500, 'plm' => 10000, 'emeritus' => 0, 'non_member' => 13000, 'trade' => 13000, 'accompany' => 9000],
+        'india'         => ['member' => 11500, 'plm' => 10000, 'emeritus' => 0, 'past_president' => 0, 'non_member' => 13000, 'trade' => 13000, 'accompany' => 9000],
         'international' => ['radiologist' => 400, 'resident' => 350, 'allied' => 350, 'accompany' => 300],
     ],
     [
         'key' => 'late', 'name' => 'Late',
         'from' => '2027-12-01', 'to' => '2028-01-31',
-        'india'         => ['member' => 13000, 'plm' => 11000, 'emeritus' => 0, 'non_member' => 15000, 'trade' => 15000, 'accompany' => 10000],
+        'india'         => ['member' => 13000, 'plm' => 11000, 'emeritus' => 0, 'past_president' => 0, 'non_member' => 15000, 'trade' => 15000, 'accompany' => 10000],
         'international' => ['radiologist' => 450, 'resident' => 400, 'allied' => 400, 'accompany' => 350],
     ],
     [
         'key' => 'spot', 'name' => 'Spot',
         'from' => '2028-02-01', 'to' => '2028-02-06',
-        'india'         => ['member' => 20000, 'plm' => 15000, 'emeritus' => 0, 'non_member' => 20000, 'trade' => 20000, 'accompany' => 15000],
+        'india'         => ['member' => 20000, 'plm' => 15000, 'emeritus' => 0, 'past_president' => 0, 'non_member' => 20000, 'trade' => 20000, 'accompany' => 15000],
         'international' => ['radiologist' => 600, 'resident' => 500, 'allied' => 500, 'accompany' => 400],
     ],
 ];
@@ -125,6 +128,7 @@ if (!function_exists('reg_find_slab')) {
 $REG_ACTIVE_SLAB = reg_find_slab($REG_SLABS, date('Y-m-d'));
 
 $catSpecial = $REG_CATEGORIES['india']['emeritus']['label'];
+$catPastPresident = $REG_CATEGORIES['india']['past_president']['label'];
 $cat0 = $REG_CATEGORIES['india']['member']['label'];
 $cat1 = $REG_CATEGORIES['india']['plm']['label'];
 $cat2 = $REG_CATEGORIES['india']['non_member']['label'];

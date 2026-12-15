@@ -13,7 +13,8 @@ PHP 8.1+ · MySQL 5.7+ / MariaDB · Tailwind CSS (prebuilt) · Razorpay · PHPMa
 1. Copy the project to `E:\xampp\htdocs\2028\app.iria2028.com`
 2. phpMyAdmin → create database `iria2028` (utf8mb4_unicode_ci) → select it → **Import**
    `sql/iria_registration_schema.sql` (tables `registration`, `member_details`, `payment_logs`)
-3. Localhost only: import `sql/sample_members_for_testing.sql`
+3. Localhost only: import `sql/sample_members_for_testing.sql` and `sql/complementary_person_allow.sql`
+   (test Past President: `pastpresident@example.com`)
 4. `copy config.sample.php config.php` and fill in DB, `$regPath`, Razorpay **test** keys, SMTP,
    `PHPMAILER_PATH`
 5. Open `http://localhost/2028/app.iria2028.com/`
@@ -105,6 +106,23 @@ Resending the confirmation email is **admin-only**: `controler/email_script.php?
 (signature + amount check, Registration ID `IRIA0001…`, email) → `view-registration-status.php`.
 Missed browser callbacks are confirmed by `controler/razorpay-webhook.php`.
 
+## Past President (complimentary)
+
+* Indian form only: a third option **Past President** next to "IRIA Member" / "Non-Member".
+* The delegate verifies with their email (`api/verify-complimentary.php`). It must match an
+  **active** row in `complementary_person_allow` for the conference year (2028, taken from `CONF_NAME`;
+  define `CONF_YEAR` in config.php to override).
+* The row's `category` (e.g. `past_president`) is the category key in `slab.php`; only that category unlocks.
+  The registration fee is 0; accompanying persons and workshops are still charged.
+* The email on the form is locked to the verified email. One confirmed registration per row:
+  on confirmation `registered_srn` / `registered_at` are filled in.
+* Table + sample row: `sql/complementary_person_allow.sql` (also in the schema and upgrade files).
+
+```sql
+INSERT INTO complementary_person_allow (year, folio_no, title, name, email, mobile, category, designation)
+VALUES (2028, 'IRIA/1234', 'Dr.', 'Full Name', 'name@example.com', '9811111111', 'past_president', 'Past President 2019');
+```
+
 ## Workshops (switch: `WORKSHOP_MODE` in config.php)
 
 | Mode | Who sees workshops |
@@ -132,5 +150,6 @@ confirmation email and receipt (`addon-receipt.php`). The original registration 
 
 ## Database upgrade (existing XAMPP database)
 
-Run `sql/upgrade_add_missing_columns.sql` (adds new columns and the workshop / add-on tables; safe to run again),
-then import `sql/workshops_seed.sql` once.
+Run `sql/upgrade_add_missing_columns.sql` (adds new columns and the workshop / add-on / `complementary_person_allow`
+tables; safe to run again), then import `sql/workshops_seed.sql` once.
+For Past Presidents only, `sql/complementary_person_allow.sql` creates the table and adds one test row.

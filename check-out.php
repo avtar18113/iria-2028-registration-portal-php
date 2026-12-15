@@ -26,10 +26,9 @@ $isInternational = ($row['regTyp'] ?? '') === 'International' || ($row['currency
 $formPage   = $isInternational ? 'international.php' : 'index.php';
 $gtotal     = (int)$row['gtotal'];
 $paid       = strtolower((string)$row['p_status']) === 'success';
-$isEmeritus = ($row['member_type'] ?? '') === 'EM'
-           && $row['regCat'] === $REG_CATEGORIES['india']['emeritus']['label'];
+$isComplimentary = reg_is_complimentary_row($row);   // Emeritus or Past President (fee 0)
 
-if (!$paid && $gtotal <= 0 && !$isEmeritus) {
+if (!$paid && $gtotal <= 0 && !$isComplimentary) {
     $_SESSION['error'] = 'Your registration fee could not be calculated. Please submit the form again.';
     header('Location: ' . $formPage);
     exit;
@@ -79,7 +78,7 @@ include __DIR__ . '/header.php';
         <a href="<?= reg_h($formPage) ?>" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             <i data-lucide="pencil" class="w-4 h-4"></i> Edit details
         </a>
-        <?php if ($gtotal <= 0 && $isEmeritus) { ?>
+        <?php if ($gtotal <= 0 && $isComplimentary) { ?>
             <form action="./controler/complimentary.php" method="POST" class="m-0">
                 <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 text-white font-display font-bold shadow-lg shadow-emerald-900/15">
                     <i data-lucide="check-circle-2" class="w-5 h-5"></i> Confirm Complimentary Registration

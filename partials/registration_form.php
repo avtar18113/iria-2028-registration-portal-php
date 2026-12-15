@@ -32,6 +32,15 @@ unset($_SESSION['reg_old']);
 $verifiedMember = reg_get_verified_member();
 $prefillMember  = (reg_old('api_member') === 'Yes' && $verifiedMember) ? $verifiedMember : null;
 
+// Past President (complimentary, verified by email) — Indian form only
+$ppCategory  = null;
+foreach ($categories as $key => $cat) {
+    if (($cat['member_type'] ?? null) === 'PP') { $ppCategory = $cat + ['key' => $key]; break; }
+}
+$showPastPresident = $formType === 'india' && $ppCategory !== null;
+$verifiedComp      = $showPastPresident ? reg_get_verified_comp() : null;
+$prefillComp       = (reg_old('api_member') === 'PP' && $verifiedComp) ? $verifiedComp : null;
+
 $money = function (float $amount) use ($isUsd): string {
     return $isUsd ? '$' . number_format($amount, (floor($amount) == $amount) ? 0 : 2) : '₹' . number_format($amount);
 };
@@ -57,8 +66,8 @@ $daysLeft       = (int)floor((strtotime($slab['to'] . ' 23:59:59') - time()) / 8
 // Tariff table rows (all slabs) for this form
 $tariffRows = [];
 foreach ($REG_CATEGORIES[$formType] as $key => $cat) {
-    if ($key === 'emeritus') {
-        continue;
+    if (in_array($cat['member_type'] ?? null, ['EM', 'PP'], true)) {
+        continue;   // complimentary categories (Emeritus, Past President) — no fee to list
     }
     $tariffRows[] = ['label' => $cat['label'], 'key' => $key];
 }
@@ -76,6 +85,11 @@ $jsConfig = [
     'prefilledMember' => $prefillMember ? [
         'membership_no' => $prefillMember['membership_no'],
         'name'          => trim($prefillMember['first_name'] . ' ' . $prefillMember['last_name']),
+    ] : null,
+    'prefilledComp'   => $prefillComp ? [
+        'email' => $prefillComp['email'],
+        'name'  => $prefillComp['name'],
+        'category' => $prefillComp['category'],
     ] : null,
     'old' => ['reg_cat' => reg_old('reg_cat'), 'workshops' => reg_old_list('workshops')],
     'error' => $pageError,
@@ -162,13 +176,13 @@ include __DIR__ . '/../header.php';
 
                 <div class="p-6">
                     <span class="block text-sm font-semibold text-slate-700 mb-3">Are you an IRIA Member? <span class="req">*</span></span>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" data-field="api_member">
+                    <div class="grid grid-cols-1 <?= $showPastPresident ? 'sm:grid-cols-3' : 'sm:grid-cols-2' ?> gap-4" data-field="api_member">
                         <label class="choice-card card-transition text-left p-4 rounded-xl relative flex items-start gap-3.5">
                             <input type="radio" name="api_member" value="Yes" class="sr-only"<?= $checked('api_member', 'Yes') ?>>
                             <div class="choice-icon w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="badge-check" class="w-5 h-5"></i></div>
                             <div class="pr-6">
                                 <div class="font-bold text-slate-900 text-sm sm:text-base">Yes, IRIA Member</div>
-                                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Verify with your membership number, email or mobile to unlock the member tariff.</p>
+                                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed"><?= $showPastPresident ? 'Verify with membership no, email or mobile.' : 'Verify with your membership number, email or mobile to unlock the member tariff.' ?></p>
                                 <?php if (!$isUsd) { ?>
                                     <span class="inline-block mt-2 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Member &amp; PLM tariffs</span>
                                 <?php } ?>
@@ -180,12 +194,24 @@ include __DIR__ . '/../header.php';
                             <div class="choice-icon w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="<?= $isUsd ? 'globe-2' : 'user' ?>" class="w-5 h-5"></i></div>
                             <div class="pr-6">
                                 <div class="font-bold text-slate-900 text-sm sm:text-base"><?= $isUsd ? 'No, Not a Member' : 'Non-Member' ?></div>
-                                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed"><?= $isUsd ? 'Standard international registration.' : 'Standard registration for non-member radiologists, residents & trade.' ?></p>
-                                <span class="inline-block mt-2 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded"><?= $isUsd ? 'International tariffs' : 'Non-member & trade tariffs' ?></span>
+                                <p class="text-xs text-slate-500 mt-0.5 leading-relaxed"><?= $isUsd ? 'Standard international registration.' : ($showPastPresident ? 'Radiologists, residents & trade.' : 'Standard registration for non-member radiologists, residents & trade.') ?></p>
+                                <span class="inline-block mt-2 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded"><?= $isUsd ? 'International tariffs' : ($showPastPresident ? 'Non-member tariffs' : 'Non-member & trade tariffs') ?></span>
                             </div>
                             <span class="choice-dot w-5 h-5 rounded-full absolute top-4 right-4 flex items-center justify-center"></span>
                         </label>
-                        <p class="field-error sm:col-span-2">Please select Yes or No.</p>
+                        <?php if ($showPastPresident) { ?>
+                            <label class="choice-card card-transition text-left p-4 rounded-xl relative flex items-start gap-3.5">
+                                <input type="radio" name="api_member" value="PP" class="sr-only"<?= $checked('api_member', 'PP') ?>>
+                                <div class="choice-icon w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="crown" class="w-5 h-5"></i></div>
+                                <div class="pr-6">
+                                    <div class="font-bold text-slate-900 text-sm sm:text-base"><?= reg_h($ppCategory['label']) ?></div>
+                                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Verify with the email registered with IRIA.</p>
+                                    <span class="inline-block mt-2 text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Complimentary</span>
+                                </div>
+                                <span class="choice-dot w-5 h-5 rounded-full absolute top-4 right-4 flex items-center justify-center"></span>
+                            </label>
+                        <?php } ?>
+                        <p class="field-error <?= $showPastPresident ? 'sm:col-span-3' : 'sm:col-span-2' ?>">Please choose one option.</p>
                     </div>
 
                     <div id="member-verify-drawer" class="hidden mt-5 pt-5 border-t border-slate-100">
@@ -215,6 +241,31 @@ include __DIR__ . '/../header.php';
                             <input type="hidden" id="membership_verified" value="0">
                         </div>
                     </div>
+
+                    <?php if ($showPastPresident) { ?>
+                        <div id="pp-verify-drawer" class="hidden mt-5 pt-5 border-t border-slate-100">
+                            <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4" data-field="pp_email">
+                                <span class="block text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">Verify as <?= reg_h($ppCategory['label']) ?></span>
+                                <div class="flex flex-col sm:flex-row gap-2.5">
+                                    <div class="relative flex-1">
+                                        <i data-lucide="mail" class="w-4 h-4 text-amber-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                        <input type="email" id="pp_email" autocomplete="email" placeholder="Enter your email registered with IRIA"
+                                               class="field pl-10 border-amber-300 font-medium">
+                                    </div>
+                                    <button type="button" id="ppVerify"
+                                            class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                                        <i data-lucide="shield-check" class="w-4 h-4"></i><span>Verify Email</span>
+                                    </button>
+                                </div>
+                                <p id="ppStatus" class="text-xs mt-2 text-amber-800 flex items-center gap-1.5">
+                                    <i data-lucide="info" class="w-3.5 h-3.5"></i><span>Your registration fee is waived. Accompanying persons and workshops are charged as usual.</span>
+                                </p>
+                                <p class="field-error">Please verify your email, or choose another option.</p>
+                                <input type="hidden" id="pp_verified" value="0">
+                                <input type="hidden" id="pp_category" value="">
+                            </div>
+                        </div>
+                    <?php } ?>
                 </div>
             </section>
 
@@ -596,10 +647,10 @@ include __DIR__ . '/../header.php';
                             <span>Register &amp; Proceed to Payment</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
-                        <!-- <p class="text-center text-[11px] text-slate-400 mt-2.5 flex items-center justify-center gap-1.5">
+                        <p class="text-center text-[11px] text-slate-400 mt-2.5 flex items-center justify-center gap-1.5">
                             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
                             Secure payment by Razorpay • Instant receipt &amp; confirmation email
-                        </p> -->
+                        </p>
                     </div>
                 </div>
             </section>
@@ -635,5 +686,5 @@ include __DIR__ . '/../header.php';
 $pageScripts = '<script type="application/json" id="regConfig">'
     . json_encode($jsConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE)
     . '</script>' . "\n"
-    . '<script src="./assets/js/registration-form.js?v=4.0"></script>';
+    . '<script src="./assets/js/registration-form.js?v=4.1"></script>';
 include __DIR__ . '/../footer.php';

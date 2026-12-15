@@ -1,7 +1,7 @@
 <?php
 /**
- * controler/complimentary.php — confirms a free (Emeritus) registration.
- * Allowed only for a verified Emeritus member whose total is 0.
+ * controler/complimentary.php — confirms a free registration (Emeritus or Past President).
+ * Allowed only for a verified complimentary category whose total is 0.
  */
 ob_start();
 require_once __DIR__ . '/../db.php';
@@ -17,11 +17,16 @@ if (!$row || strcasecmp((string)$row['email'], (string)($_SESSION['email'] ?? ''
     reg_redirect('../index.php');
 }
 
-$isEmeritus = ($row['member_type'] ?? '') === 'EM'
-           && $row['regCat'] === $REG_CATEGORIES['india']['emeritus']['label']
-           && (int)$row['verified_member_id'] === 1;
+$eligible = reg_is_complimentary_row($row) && (int)$row['gtotal'] === 0;
 
-if (!$isEmeritus || (int)$row['gtotal'] !== 0) {
+// Past President: the allow-list entry must still be active and unused
+if ($eligible && ($row['member_type'] ?? '') === 'PP') {
+    $comp = reg_comp_lookup($conn, (string)$row['email']);
+    $used = $comp ? reg_comp_used_registration($conn, $comp) : null;
+    $eligible = $comp && (!$used || (int)$used['srn'] === $srn);
+}
+
+if (!$eligible) {
     reg_flash('danger', 'This registration is not eligible for complimentary confirmation.');
     reg_redirect('../check-out.php');
 }

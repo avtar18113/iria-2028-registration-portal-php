@@ -11,6 +11,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../slab.php';
 require_once __DIR__ . '/countries.php';
 require_once __DIR__ . '/workshops.php';
+require_once __DIR__ . '/complimentary.php';
 
 if (!defined('REG_MEMBER_SESSION_TTL')) {
     define('REG_MEMBER_SESSION_TTL', 7200); // a membership verification is valid for 2 hours
@@ -537,7 +538,11 @@ if (!function_exists('reg_session_start')) {
         mysqli_query($conn, "UPDATE workshop_registrations SET status = 'paid', paid_at = NOW(), hold_expires_at = NULL
             WHERE srn = {$srn} AND source = 'registration' AND status = 'pending'");
         mysqli_commit($conn);
-        return ['row' => reg_fetch_row($conn, $srn), 'newly_paid' => true];
+        $paidRow = reg_fetch_row($conn, $srn);
+        if ($paidRow && ($paidRow['member_type'] ?? '') === 'PP') {
+            reg_comp_mark_registered($conn, $paidRow);   // Past President: link the allow-list row
+        }
+        return ['row' => $paidRow, 'newly_paid' => true];
     }
 
     /** "+91 9811111111" from a stored row (mobile = dial code + number). */
