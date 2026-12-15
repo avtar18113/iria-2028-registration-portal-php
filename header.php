@@ -1,14 +1,4 @@
 <?php
-/**
- * header.php — opens the page: <html>, <head>, <body> and the hero banner.
- *
- * Optional variables before including:
- *   $pageTitle    string  browser title
- *   $heroTitle    string  big line next to the conference name (default "Delegate Registration")
- *   $heroCompact  bool    smaller hero for inner pages
- *   $bodyClass    string  extra classes for <body>
- * Close the page with footer.php.
- */
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/slab.php';
 
@@ -27,20 +17,25 @@ $__h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     <title><?= $__h($__title) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <?php if (defined('TAILWIND_CDN') && TAILWIND_CDN) { ?>
     <!-- Design mode: Tailwind compiles in the browser (do not use on the live site) -->
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script>
         tailwind.config = { theme: { extend: {
             colors: {
-                emerald: { 50: '#e9f6f7', 100: '#cdecef', 200: '#a0d9df', 300: '#66bfc8', 400: '#2fa1ad', 500: '#138d99', 600: '#087d8a', 700: '#076977', 800: '#09555f', 900: '#0b454e', 950: '#052c33' },
-                amber:   { 50: '#fef6ef', 100: '#fde8d8', 200: '#fbcfb0', 300: '#f8b688', 400: '#f7a875', 500: '#f59a63', 600: '#e47d42', 700: '#bf6331', 800: '#974e2a', 900: '#7a4124', 950: '#421f10' },
-                slate:   { 50: '#f7f8f4', 100: '#eef2f1', 200: '#e0e7e8', 300: '#c8d4d7', 400: '#92a5ae', 500: '#607683', 600: '#4a6272', 700: '#2e4a5d', 800: '#12334c', 900: '#092c42', 950: '#082637' },
-                gold: { DEFAULT: '#e0ae68', 100: '#f8ecd9', 600: '#c8924a' },
-                navy: { DEFAULT: '#092c42', dark: '#082637', hero: '#07384c' }
+                emerald: { 50: '#e8f8fa', 100: '#c9eef2', 200: '#98dee6', 300: '#5ccad6', 400: '#12b5c5', 500: '#0e9fae', 600: '#0a8e9c', 700: '#0a7480', 800: '#0c5d67', 900: '#0d4d55', 950: '#053238' },
+                amber:   { 50: '#fff6ea', 100: '#ffe9cc', 200: '#ffd199', 300: '#fcb75c', 400: '#f9a43a', 500: '#f7941d', 600: '#e07a0c', 700: '#b95e0b', 800: '#934a10', 900: '#783e11', 950: '#452005' },
+                slate:   { 50: '#fff9f1', 100: '#f8f1e6', 200: '#f0e3cc', 300: '#e2d2b6', 400: '#8a98ae', 500: '#5a6b85', 600: '#45577a', 700: '#2b4166', 800: '#0f2a4d', 900: '#072f6b', 950: '#06265a' },
+                gold: { DEFAULT: '#f7941d', 100: '#ffe7a3', 600: '#e07a0c' },
+                navy: { DEFAULT: '#0b4fa2', dark: '#06265a', deep: '#072f6b', hero: '#0b4fa2' },
+                royal: { DEFAULT: '#0b4fa2', deep: '#072f6b' },
+                turquoise: { DEFAULT: '#12b5c5', deep: '#0a8e9c' },
+                saffron: '#f7941d',
+                magenta: '#d81b60',
+                ivory: '#fff9f1'
             },
-            fontFamily: { sans: ['"DM Sans"', 'sans-serif'], display: ['Manrope', 'sans-serif'] }
+            fontFamily: { sans: ['Poppins', 'Montserrat', 'system-ui', 'sans-serif'], display: ['"Playfair Display"', 'Lora', 'Georgia', 'serif'] }
         } } };
     </script>
 <?php } else { ?>
@@ -53,7 +48,8 @@ $__h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
 <div id="toast-container" class="fixed top-5 right-5 z-[60] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-<header class="hero-pattern text-white relative overflow-hidden border-b-4 border-gold no-print">
+<header class="hero-pattern text-white relative overflow-hidden no-print">
+    <div class="brand-bar absolute bottom-0 inset-x-0 h-1"></div>
     <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none"></div>
 

@@ -607,7 +607,7 @@
         var row = function (l, r, cls) { return '<div class="flex justify-between items-start gap-2 text-sm ' + (cls || "text-slate-600") + '"><span>' + l + '</span><span class="font-semibold text-slate-900 whitespace-nowrap">' + r + "</span></div>"; };
         var h = '<div class="space-y-3">';
         h += '<div class="flex justify-between items-start gap-2 text-sm"><div><span class="text-slate-700 font-medium block">Delegate Tariff</span><span class="text-xs text-slate-400">' + UI.esc(c.card.dataset.label) + '</span></div><span class="font-semibold text-slate-900">' + (c.list > 0 ? fmt(c.list) : "Complimentary") + "</span></div>";
-        h += row("Accompanying Guests (" + c.n + ")", fmt(c.acc));
+        h += row("Accompanying Persons (" + c.n + ")", fmt(c.acc));
         if (wsCards.length) { h += row("Workshops (" + c.wsCount + ")", fmt(c.ws)); }
         if (c.couponOn && c.discount > 0) {
             h += '<div class="flex justify-between items-center text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-lg font-medium text-sm"><span class="text-xs">Coupon (' + UI.esc(el.coupon.value) + ')</span><span class="font-bold">-' + fmt(c.discount) + "</span></div>";
@@ -682,7 +682,7 @@
 
         if (!selectedCard()) { add("reg_cat", "Select a registration category."); }
         for (var i = 1; i <= accCount(); i++) {
-            if (!$("#a" + i + "name").value.trim()) { add("a" + i + "name", "Enter the name of guest #" + i + "."); }
+            if (!$("#a" + i + "name").value.trim()) { add("a" + i + "name", "Enter the name of accompanying person #" + i + "."); }
         }
         if (el.coupon && el.coupon.value.trim() !== "" && el.couponOk.value !== "1") {
             add("coupon", "");

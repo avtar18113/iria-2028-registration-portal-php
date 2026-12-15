@@ -1,12 +1,4 @@
 <?php
-/**
- * registration_confirmation_email_template.php
- *
- * Builds the confirmation email for a PAID (or complimentary) registration.
- * Used by controler/email_script.php after payment AND by the admin
- * "resend confirmation" action — both go through reg_send_confirmation()
- * in includes/mailer.php, so the email is always identical.
- */
 require_once __DIR__ . '/includes/registration_helpers.php';
 
 if (!function_exists('reg_confirmation_email_subject')) {
@@ -20,7 +12,7 @@ if (!function_exists('reg_confirmation_email_subject')) {
     function reg_confirmation_email_html(array $row, string $sitepath, string $regPath): string
     {
         $td  = "style='padding:6px 8px;border:1px solid #ddd;'";
-        $th  = "style='padding:8px;border:1px solid #ddd;background:#e9f6f7;color:#092c42;text-align:center;'";
+        $th  = "style='padding:8px;border:1px solid #ddd;background:#e8f8fa;color:#072f6b;text-align:center;'";
         $regPath = rtrim($regPath, '/');
 
         $name = trim(($row['title'] ?? '') . ' ' . ($row['fname'] ?? '') . ' ' . ($row['lname'] ?? ''));
@@ -105,13 +97,13 @@ if (!function_exists('reg_confirmation_email_subject')) {
 
         return "
 <table cellpadding='5' border='0' width='700' style='font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;'>
-  <tr><td style='background:#092c42;padding:18px 20px;border-bottom:4px solid #e0ae68;'>
+  <tr><td style='background:#0b4fa2;background-image:linear-gradient(135deg,#0b4fa2 0%,#072f6b 100%);padding:18px 20px;border-bottom:4px solid #f7941d;'>
     <table cellpadding='0' cellspacing='0' border='0' width='100%'><tr>
       <td width='76'><a href='" . reg_h($sitepath) . "' target='_blank'><img src='" . reg_h(defined('CONF_LOGO_URL') ? CONF_LOGO_URL : '') . "' width='64' height='64' alt='" . reg_h($conf) . "' style='display:block;border:0;border-radius:50%;background:#fff;'></a></td>
       <td style='color:#ffffff;font-family:Arial,Helvetica,sans-serif;'>
-        <div style='font-size:20px;font-weight:bold;'>" . reg_h($conf) . "</div>
-        <div style='font-size:12px;color:#e0ae68;letter-spacing:1px;text-transform:uppercase;'>" . reg_h(defined('CONF_EDITION') ? CONF_EDITION : '') . "</div>
-        <div style='font-size:12px;color:#cdecef;'>" . reg_h((defined('CONF_DATES') ? CONF_DATES : '') . ' • ' . (defined('CONF_VENUE') ? CONF_VENUE : '')) . "</div>
+        <div style='font-size:22px;font-weight:bold;font-family:Georgia,serif;'>" . reg_h($conf) . "</div>
+        <div style='font-size:12px;color:#ffe7a3;letter-spacing:1px;text-transform:uppercase;'>" . reg_h(defined('CONF_EDITION') ? CONF_EDITION : '') . "</div>
+        <div style='font-size:12px;color:#c9eef2;'>" . reg_h((defined('CONF_DATES') ? CONF_DATES : '') . ' • ' . (defined('CONF_VENUE') ? CONF_VENUE : '')) . "</div>
       </td></tr></table>
   </td></tr>
   <tr><td>Dear " . reg_h($name) . ",<br><br>Thank you for registering for the <strong>" . reg_h($conf) . " Conference</strong>. Your registration details are below.</td></tr>
@@ -151,7 +143,7 @@ if (!function_exists('reg_confirmation_email_subject')) {
     function reg_addon_email_html(array $order, array $items, array $row, string $sitepath, string $regPath): string
     {
         $td   = "style='padding:6px 8px;border:1px solid #ddd;'";
-        $th   = "style='padding:8px;border:1px solid #ddd;background:#e9f6f7;color:#092c42;text-align:center;'";
+        $th   = "style='padding:8px;border:1px solid #ddd;background:#e8f8fa;color:#072f6b;text-align:center;'";
         $conf = defined('CONF_NAME') ? CONF_NAME : 'IRIA';
         $regPath = rtrim($regPath, '/');
         $name = trim(($row['title'] ?? '') . '. ' . ($row['fname'] ?? '') . ' ' . ($row['lname'] ?? ''));
@@ -167,13 +159,13 @@ if (!function_exists('reg_confirmation_email_subject')) {
 
         return "
 <table cellpadding='5' border='0' width='700' style='font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222;'>
-  <tr><td style='background:#092c42;padding:18px 20px;border-bottom:4px solid #e0ae68;'>
+  <tr><td style='background:#0b4fa2;background-image:linear-gradient(135deg,#0b4fa2 0%,#072f6b 100%);padding:18px 20px;border-bottom:4px solid #f7941d;'>
     <table cellpadding='0' cellspacing='0' border='0' width='100%'><tr>
       <td width='76'><a href='" . reg_h($sitepath) . "' target='_blank'><img src='" . reg_h(defined('CONF_LOGO_URL') ? CONF_LOGO_URL : '') . "' width='64' height='64' alt='" . reg_h($conf) . "' style='display:block;border:0;border-radius:50%;background:#fff;'></a></td>
       <td style='color:#ffffff;font-family:Arial,Helvetica,sans-serif;'>
-        <div style='font-size:20px;font-weight:bold;'>" . reg_h($conf) . "</div>
-        <div style='font-size:12px;color:#e0ae68;letter-spacing:1px;text-transform:uppercase;'>" . reg_h(defined('CONF_EDITION') ? CONF_EDITION : '') . "</div>
-        <div style='font-size:12px;color:#cdecef;'>" . reg_h((defined('CONF_DATES') ? CONF_DATES : '') . ' • ' . (defined('CONF_VENUE') ? CONF_VENUE : '')) . "</div>
+        <div style='font-size:22px;font-weight:bold;font-family:Georgia,serif;'>" . reg_h($conf) . "</div>
+        <div style='font-size:12px;color:#ffe7a3;letter-spacing:1px;text-transform:uppercase;'>" . reg_h(defined('CONF_EDITION') ? CONF_EDITION : '') . "</div>
+        <div style='font-size:12px;color:#c9eef2;'>" . reg_h((defined('CONF_DATES') ? CONF_DATES : '') . ' • ' . (defined('CONF_VENUE') ? CONF_VENUE : '')) . "</div>
       </td></tr></table>
   </td></tr>
   <tr><td>Dear " . reg_h($name) . ",<br><br>Thank you. Your payment for the following add-ons to registration <strong>" . reg_h($row['rid'] ?? '') . "</strong> is confirmed.</td></tr>

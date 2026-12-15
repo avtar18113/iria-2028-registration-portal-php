@@ -1,8 +1,4 @@
 <?php
-/**
- * partials/registration_form.php — shared markup for both registration forms.
- * Set $formType = 'india' | 'international' before including this file.
- */
 require_once __DIR__ . '/../db.php';   // config + helpers + session + workshop test switch
 
 $formType  = (isset($formType) && $formType === 'international') ? 'international' : 'india';
@@ -536,9 +532,9 @@ include __DIR__ . '/../header.php';
                             <?php for ($i = 1; $i <= $REG_MAX_ACCOMPANY; $i++) { ?>
                                 <div id="accRow_<?= $i ?>" class="acc-row <?= $i <= $accOld ? '' : 'hidden' ?> p-3.5 bg-white rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                                     <div class="sm:col-span-9" data-field="a<?= $i ?>name">
-                                        <label for="a<?= $i ?>name" class="block text-[11px] font-bold text-slate-600 mb-1">Guest #<?= $i ?> Full Name <span class="req">*</span></label>
+                                        <label for="a<?= $i ?>name" class="block text-[11px] font-bold text-slate-600 mb-1">Accompanying Person #<?= $i ?> Full Name <span class="req">*</span></label>
                                         <input type="text" id="a<?= $i ?>name" name="a<?= $i ?>name" maxlength="60" class="field !py-2 text-xs" placeholder="Accompanying person name" value="<?= reg_h(reg_old("a{$i}name")) ?>">
-                                        <p class="field-error">Enter the name of guest #<?= $i ?>.</p>
+                                        <p class="field-error">Enter the name of accompanying person #" . $i . ".</p>
                                     </div>
                                     <div class="sm:col-span-3">
                                         <label for="a<?= $i ?>age" class="block text-[11px] font-bold text-slate-600 mb-1">Age</label>

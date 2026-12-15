@@ -1,8 +1,5 @@
 <?php
-/**
- * controler/addon-save.php — creates an add-on order (extra accompanying persons and/or
- * workshops) for a confirmed registration and opens Razorpay Checkout.
- */
+
 ob_start();
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../includes/addons.php';
@@ -107,6 +104,6 @@ $checkout = [
     'order_id'    => $rzpOrderId,
     'prefill'     => ['name' => trim($row['fname'] . ' ' . $row['lname']), 'email' => (string)$row['email'], 'contact' => (string)$row['mobile']],
     'notes'       => ['srn' => (string)$srn, 'addon_id' => (string)$order['id']],
-    'theme'       => ['color' => '#065F46'],
+    'theme'       => ['color' => '#0B4FA2'],
 ];
 include __DIR__ . '/../partials/razorpay_checkout.php';

@@ -1,19 +1,39 @@
 /* IRIA 2028 registration — styles that Tailwind utilities don't cover.
-   Theme (iria2028.com): navy #092c42, dark #082637, teal #087d8a, coral #f59a63,
-   gold #e0ae68, cream #f7f8f4, ink #12334c, muted #607683, border #e0e7e8 */
+   Theme (iria2028.com): royal blue, turquoise, saffron, magenta on ivory. */
 :root {
-    --navy: #092c42; --dark: #082637; --teal: #087d8a; --coral: #f59a63; --gold: #e0ae68;
-    --cream: #f7f8f4; --white: #fff; --ink: #12334c; --muted: #607683; --border: #e0e7e8;
-    --hero: #07384c; --shadow: 0 20px 55px rgba(12, 48, 62, .10);
+    --royal: #0B4FA2; --royal-deep: #072F6B; --turquoise: #12B5C5; --turquoise-deep: #0A8E9C;
+    --saffron: #F7941D; --magenta: #D81B60; --ivory: #FFF9F1; --soft-yellow: #FFE7A3;
+
+    --navy: var(--royal);
+    --dark: #06265A;
+    --teal: var(--turquoise-deep);
+    --coral: var(--saffron);
+    --gold: var(--saffron);
+    --cream: var(--ivory);
+    --white: #fff;
+    --ink: #0F2A4D;
+    --muted: #5A6B85;
+    --border: #F0E3CC;
+    --hero: #0B4FA2;
+    --shadow: 0 20px 55px rgba(11, 79, 162, .12);
+
+    --font-display: 'Playfair Display', 'Lora', Georgia, serif;
+    --font-body: 'Poppins', 'Montserrat', system-ui, sans-serif;
+    --grad-brand: linear-gradient(100deg, #0B4FA2 0%, #12B5C5 30%, #D81B60 68%, #F7941D 100%);
 }
-body { color: var(--ink); }
+body { color: var(--ink); font-family: var(--font-body); }
+
+/* Brand gradient (royal -> turquoise -> magenta -> saffron) */
+.brand-bar, .bg-brand-gradient { background: var(--grad-brand); }
+.text-brand-gradient { background: var(--grad-brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 .hero-pattern {
     background-color: var(--hero);
     background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
-                      radial-gradient(circle at 85% 20%, rgba(8, 125, 138, .45) 0%, transparent 45%),
-                      linear-gradient(135deg, #07384c 0%, #092c42 55%, #082637 100%);
-    background-size: 20px 20px, 100% 100%, 100% 100%;
+                      radial-gradient(circle at 88% 15%, rgba(18, 181, 197, .35) 0%, transparent 42%),
+                      radial-gradient(circle at 70% 110%, rgba(216, 27, 96, .22) 0%, transparent 40%),
+                      linear-gradient(135deg, #0B4FA2 0%, #072F6B 60%, #06265A 100%);
+    background-size: 20px 20px, 100% 100%, 100% 100%, 100% 100%;
 }
 
 .stamp-border {
@@ -30,33 +50,33 @@ body { color: var(--ink); }
     width: 100%;
     padding: .625rem .875rem;
     background: #fff;
-    border: 1px solid #c8d4d7;
+    border: 1px solid #E2D2B6;
     border-radius: .75rem;
     font-size: .875rem;
     color: var(--ink);
     transition: border-color .15s, box-shadow .15s;
 }
-.field:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(8, 125, 138, .18); }
-.field::placeholder { color: #92a5ae; }
+.field:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(10, 142, 156, .18); }
+.field::placeholder { color: #8a98ae; }
 .field.has-error, .has-error .field { border-color: #f43f5e !important; box-shadow: 0 0 0 3px rgba(244, 63, 94, .15); }
-.field-label { display: block; font-size: .75rem; font-weight: 600; color: #2e4a5d; margin-bottom: .375rem; }
+.field-label { display: block; font-size: .75rem; font-weight: 600; color: #2b4166; margin-bottom: .375rem; }
 .field-error { display: none; font-size: .72rem; color: #e11d48; margin-top: .3rem; font-weight: 500; }
 .has-error .field-error { display: block; }
 .req { color: #f43f5e; }
 
 /* Pills (gender / meal) built from radio inputs */
 .pill { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .375rem;
-        padding: .625rem .5rem; border-radius: .75rem; border: 1px solid #c8d4d7; background: #fff;
-        font-size: .75rem; font-weight: 600; color: #334155; transition: all .15s; }
+        padding: .625rem .5rem; border-radius: .75rem; border: 1px solid #E2D2B6; background: #fff;
+        font-size: .75rem; font-weight: 600; color: #2b4166; transition: all .15s; }
 .pill:hover { background: var(--cream); }
-.pill:has(input:checked) { border: 2px solid var(--teal); background: #e9f6f7; color: #052c33; font-weight: 700; }
+.pill:has(input:checked) { border: 2px solid var(--teal); background: #e8f8fa; color: #053238; font-weight: 700; }
 .has-error .pill { border-color: #fda4af; }
 
 /* Selectable cards (membership, category) */
 .choice-card { cursor: pointer; border: 2px solid var(--border); background: #fff; }
-.choice-card:hover { border-color: #66bfc8; }
-.choice-card:has(input:checked) { border-color: var(--teal); background: rgba(233, 246, 247, .65); }
-.choice-card .choice-dot { border: 2px solid #c8d4d7; }
+.choice-card:hover { border-color: #5ccad6; }
+.choice-card:has(input:checked) { border-color: var(--teal); background: rgba(232, 248, 250, .7); }
+.choice-card .choice-dot { border: 2px solid #E2D2B6; }
 .choice-card:has(input:checked) .choice-dot { border-color: var(--teal); background: var(--teal); }
 .choice-card:has(input:checked) .choice-dot::after { content: ""; width: 6px; height: 6px; border-radius: 9999px; background: #fff; }
 .choice-card:has(input:checked) .choice-tag { background: var(--teal); color: #fff; }
@@ -68,8 +88,8 @@ body { color: var(--ink); }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--cream); }
-::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+::-webkit-scrollbar-thumb { background: #E2D2B6; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #8a98ae; }
 
 @media print {
     .no-print { display: none !important; }

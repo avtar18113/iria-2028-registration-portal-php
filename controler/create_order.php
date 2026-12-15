@@ -1,8 +1,5 @@
 <?php
-/**
- * controler/create_order.php — creates a Razorpay order for the registration
- * in the session and opens Razorpay Checkout. Amount always comes from the DB.
- */
+
 ob_start();
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../includes/razorpay.php';
@@ -76,7 +73,7 @@ $checkout = [
         'contact' => (string)$row['mobile'],
     ],
     'notes'       => ['srn' => (string)$srn],
-    'theme'       => ['color' => '#0d3b66'],
+    'theme'       => ['color' => '#0B4FA2'],
 ];
 
 $pageTitle   = 'Payment';
