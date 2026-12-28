@@ -35,6 +35,7 @@ $result = reg_mark_paid($conn, $srn, ['method' => 'Complimentary']);
 reg_log_payment($conn, $srn, 'complimentary', null, null, ['newly_paid' => $result['newly_paid']]);
 if ($result['row'] && $result['newly_paid']) {
     reg_send_confirmation($conn, $result['row']);
+    reg_wa_send_confirmation($conn, $result['row']);   // WhatsApp (if enabled)
 }
 
 $_SESSION['status_srn'] = $srn;

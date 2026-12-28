@@ -24,7 +24,7 @@ const theme = {
 };
 
 module.exports = {
-  content: ['./*.php', './partials/**/*.php', './controler/**/*.php', './assets/js/**/*.js'],
+  content: ['./*.php', './partials/**/*.php', './controler/**/*.php', './admin/**/*.php', './assets/js/**/*.js'],
   safelist: [
     'bg-brand-gradient',
     { pattern: /(bg|border|text)-(rose|emerald|amber|sky)-(50|200|800)/ },

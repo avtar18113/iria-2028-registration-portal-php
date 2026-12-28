@@ -92,3 +92,21 @@ define('REG_MAIL_CC_NAME', 'IRIA 2028');
 // Point this to the PHPMailer folder. Works with PHPMailer 6 (src/PHPMailer.php)
 // and PHPMailer 5 (PHPMailerAutoload.php).
 define('PHPMAILER_PATH', '/home/username/php/PHPMailer');
+
+// ---------------------------------------------------------------------------
+// WhatsApp (Meta API via Webglow Solution)
+// Templates: table whatsapp_templates · groups: whatsapp_groups · log: whatsapp_logs
+// ---------------------------------------------------------------------------
+define('WA_ENABLED', false);                                   // true to send messages
+define('WA_API_URL', 'https://crm.webglowsolution.com/api/v2/whatsapp-business/messages'); // send-template endpoint (confirm path with Webglow)
+define('WA_API_KEY', '');                                      // API key from Webglow
+define('WA_PHONE_NO_ID', '');                                  // sent as "phoneNoId"
+define('WA_AUTH_HEADER', 'Authorization');                     // header that carries the key
+define('WA_AUTH_PREFIX', 'Bearer ');                           // text before the key ('' if none)
+define('WA_HEADER_MEDIA_KEY', 'mediaUrl');                     // payload field for a header image (confirm with Webglow)
+define('WA_TEST_NUMBERS', '');                                 // e.g. '919811111111,919822222222' = send ONLY to these while testing
+define('WA_CRON_KEY', 'change-this-cron-key');                 // for cron/whatsapp_reminders.php?key=... (browser run)
+define('WA_PENDING_FIRST_AFTER_HOURS', 24);                    // first "complete your registration" reminder
+define('WA_PENDING_EVERY_DAYS', 5);                            // then every 5 days
+define('WA_PENDING_MAX', 4);                                   // at most 4 reminders per mobile
+define('WA_SLAB_REMIND_DAYS', '2,1');                          // days before the current slab ends

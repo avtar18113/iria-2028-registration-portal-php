@@ -123,7 +123,7 @@ if (!function_exists('reg_confirmation_email_subject')) {
     <strong>Workshops:</strong> " . (!empty($row['_workshops']) ? 'your workshops are listed above. You can book more from your registration status page while seats are available.' : 'workshop registration will open soon. As a registered delegate you can book workshops from your registration status page once it opens; we will inform you by email.') . "<br>
     <strong>Accompanying persons:</strong> you can add accompanying persons later (maximum 3 in total); the fee of the slab running at that time will apply.
   </td></tr>
-  " . ((defined('WHATSAPP_GROUP_URL') && WHATSAPP_GROUP_URL !== '') ? "<tr><td><strong>Join the WhatsApp Group:</strong> <a href='" . reg_h(WHATSAPP_GROUP_URL) . "'>" . reg_h($conf) . " Delegate Group</a></td></tr>" : '') . "
+  " . (!empty($row['_wa_group']['invite_link']) ? "<tr><td style='padding:12px 10px;background:#e9fbf0;border:1px solid #bfe9cf;'><strong>Join the Delegate WhatsApp Group:</strong> <a href='" . reg_h($row['_wa_group']['invite_link']) . "' style='color:#128c4a;font-weight:bold;'>" . reg_h($row['_wa_group']['group_name'] ?? ($conf . ' Delegate Group')) . "</a><br><span style='font-size:12px;color:#555;'>Conference updates and announcements are shared in this group.</span></td></tr>" : '') . "
   <tr><td>
     <br><strong>Regards,<br>" . reg_h($conf) . " Conference Secretariat</strong><br>
     " . nl2br(reg_h(defined('SECRETARIAT_ADDRESS') ? SECRETARIAT_ADDRESS : '')) . "<br><br>

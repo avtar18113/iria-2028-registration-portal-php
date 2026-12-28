@@ -534,7 +534,7 @@ include __DIR__ . '/../header.php';
                                     <div class="sm:col-span-9" data-field="a<?= $i ?>name">
                                         <label for="a<?= $i ?>name" class="block text-[11px] font-bold text-slate-600 mb-1">Accompanying Person #<?= $i ?> Full Name <span class="req">*</span></label>
                                         <input type="text" id="a<?= $i ?>name" name="a<?= $i ?>name" maxlength="60" class="field !py-2 text-xs" placeholder="Accompanying person name" value="<?= reg_h(reg_old("a{$i}name")) ?>">
-                                        <p class="field-error">Enter the name of accompanying person #" . $i . ".</p>
+                                        <p class="field-error">Enter the name of accompanying person #<?= $i ?>.</p>
                                     </div>
                                     <div class="sm:col-span-3">
                                         <label for="a<?= $i ?>age" class="block text-[11px] font-bold text-slate-600 mb-1">Age</label>

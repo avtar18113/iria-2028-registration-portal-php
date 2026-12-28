@@ -106,6 +106,7 @@ if (!function_exists('reg_send_mail')) {
         }
 
         $row['_workshops'] = reg_delegate_workshops($conn, (int)($row['srn'] ?? 0), ['paid']);
+        $row['_wa_group']  = reg_wa_group_for_row($conn, $row);   // delegate WhatsApp group (by Registration no.)
         $html = reg_confirmation_email_html(
             $row,
             (string)($GLOBALS['sitepath'] ?? ''),

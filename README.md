@@ -148,8 +148,57 @@ From **Check Registration Status** a confirmed delegate can:
 Each add-on payment is a separate order (`addon_orders` + `addon_order_items`) with its own Razorpay payment,
 confirmation email and receipt (`addon-receipt.php`). The original registration receipt is not changed.
 
+## Admin portal (`/admin/`)
+
+1. Import `sql/admin.sql` (or run `sql/upgrade_add_missing_columns.sql`): tables `admin_users`,
+   `admin_activity_log` and the columns `registration.reg_slab` / `admin_note`.
+2. Open `/admin/` and log in as **admin@iria2028.com / ChangeMe@2028**. You must set a new password first.
+3. Add Manager accounts under **Admin Users**.
+
+| | Admin | Manager |
+|---|---|---|
+| Dashboard, registration list, details, export CSV | ✓ | ✓ |
+| Resend confirmation (email / WhatsApp) | ✓ | ✓ |
+| Change registration status | ✓ | – |
+| Edit contact details | ✓ | – |
+| Offline registration at any slab | ✓ | – |
+| Admin users, activity log | ✓ | – |
+
+* **Dashboard:** Success registrations by default (filter by status, form, mode, dates). Shows category-wise,
+  slab-wise and workshop-wise counts, accompanying persons and amounts.
+* **Status rules:** Pending / Failed / Cancelled can be set to Success (payment mode + reference + date, and a
+  Registration ID is given). Success can only be **Cancelled**, which releases workshop seats and a Past President
+  entry but keeps the Registration ID. Every change needs a remark.
+* **Offline registration:** pick a form, any slab and a category. The fee comes from `slab.php` for that slab
+  and the registration is saved as Success.
+* Every admin action is written to `admin_activity_log` and shown under **Activity Log** and on each registration.
+* Security: hashed passwords, CSRF tokens on every form, 5 wrong passwords lock the account for 15 minutes,
+  automatic logout after 2 hours idle, and blocking a user ends their session.
+
+## WhatsApp (Meta API via Webglow Solution)
+
+1. Import `sql/whatsapp.sql` (tables `whatsapp_templates`, `whatsapp_groups`, `whatsapp_logs`).
+2. In `config.php` set `WA_API_KEY`, `WA_PHONE_NO_ID`, check `WA_API_URL` / `WA_AUTH_HEADER` with Webglow,
+   put your own number in `WA_TEST_NUMBERS`, then `WA_ENABLED = true`.
+3. **Templates** (`whatsapp_templates`, one row per `event_key`): `template_name`, `language`, `body_params`
+   (JSON list of `{tokens}` in `{{1}} {{2}}` order), optional `header_type` + `header_media` (image path/URL).
+   Set `is_active = 1` once Meta approves the template. Events:
+   * `reg_confirmed`: after payment / complimentary confirmation (once per registration)
+   * `addon_confirmed`: after an add-on payment
+   * `payment_pending`: unpaid registrations, first after 24 h, then every 5 days, max 4
+   * `slab_ending`: unpaid registrations, 2 days and 1 day before the running slab ends
+4. **Delegate groups** (`whatsapp_groups`): filled in order by Registration number, `capacity` each (800):
+   reg no 1–800 → group 1, 801–1600 → group 2 … The link appears in the confirmation email,
+   the WhatsApp message (`{group_link}`) and the status page. Add a group before the last one fills.
+5. **Daily job** (cPanel cron, 10:30 AM):
+   `30 10 * * * /usr/local/bin/php /home/USER/public_html/app.iria2028.com/cron/whatsapp_reminders.php`
+   Test first: `php cron/whatsapp_reminders.php --dry-run`.
+   XAMPP: `E:\xampp\php\php.exe E:\xampp\htdocs\2028\app.iria2028.com\cron\whatsapp_reminders.php --dry-run`
+6. Admin resend: `controler/email_script.php?srn=<srn>&key=<ADMIN_KEY>&wa=1` (email + WhatsApp) or `&wa=only`.
+7. Every attempt is in `whatsapp_logs` (status `sent` / `failed` / `skipped` with the API response).
+
 ## Database upgrade (existing XAMPP database)
 
-Run `sql/upgrade_add_missing_columns.sql` (adds new columns and the workshop / add-on / `complementary_person_allow`
-tables; safe to run again), then import `sql/workshops_seed.sql` once.
+Run `sql/upgrade_add_missing_columns.sql` (adds new columns and the workshop / add-on / `complementary_person_allow` /
+WhatsApp / admin tables; safe to run again), then import `sql/workshops_seed.sql` once.
 For Past Presidents only, `sql/complementary_person_allow.sql` creates the table and adds one test row.

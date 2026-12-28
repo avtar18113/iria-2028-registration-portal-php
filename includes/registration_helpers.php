@@ -12,6 +12,7 @@ require_once __DIR__ . '/../slab.php';
 require_once __DIR__ . '/countries.php';
 require_once __DIR__ . '/workshops.php';
 require_once __DIR__ . '/complimentary.php';
+require_once __DIR__ . '/whatsapp.php';
 
 if (!defined('REG_MEMBER_SESSION_TTL')) {
     define('REG_MEMBER_SESSION_TTL', 7200); // a membership verification is valid for 2 hours
@@ -512,23 +513,34 @@ if (!function_exists('reg_session_start')) {
             return ['row' => $row, 'newly_paid' => false];
         }
 
-        $r = mysqli_query($conn, 'SELECT COALESCE(MAX(reg_no), 0) + 1 AS n FROM registration FOR UPDATE');
-        $regNo = $r ? (int)mysqli_fetch_assoc($r)['n'] : 0;
-        if ($regNo <= 0) {
-            mysqli_rollback($conn);
-            return ['row' => $row, 'newly_paid' => false];
+        if ((int)$row['reg_no'] > 0 && (string)$row['rid'] !== '' && (string)$row['rid'] !== '0') {
+            // Re-activated (e.g. cancelled then confirmed again): keep the same Registration ID
+            $regNo = (int)$row['reg_no'];
+            $rid   = (string)$row['rid'];
+        } else {
+            $r = mysqli_query($conn, 'SELECT COALESCE(MAX(reg_no), 0) + 1 AS n FROM registration FOR UPDATE');
+            $regNo = $r ? (int)mysqli_fetch_assoc($r)['n'] : 0;
+            if ($regNo <= 0) {
+                mysqli_rollback($conn);
+                return ['row' => $row, 'newly_paid' => false];
+            }
+            $rid = REG_ID_PREFIX . str_pad((string)$regNo, 4, '0', STR_PAD_LEFT);
         }
-        $rid = REG_ID_PREFIX . str_pad((string)$regNo, 4, '0', STR_PAD_LEFT);
 
+        // $pay: method (Razorpay / Complimentary / Offline), mode (payment_mode text, defaults to method),
+        //       payment_id, order_id, reference (UTR / cheque no.), paid_at ('Y-m-d H:i:s')
         $method    = reg_esc($conn, $pay['method'] ?? 'Razorpay');
+        $mode      = reg_esc($conn, $pay['mode'] ?? ($pay['method'] ?? 'Razorpay'));
         $paymentId = isset($pay['payment_id']) ? "'" . reg_esc($conn, $pay['payment_id']) . "'" : 'NULL';
         $orderSet  = isset($pay['order_id']) ? ", razorpayOrderId = '" . reg_esc($conn, $pay['order_id']) . "'" : '';
+        $refSet    = isset($pay['reference']) ? ", utr_id = '" . reg_esc($conn, $pay['reference']) . "'" : '';
+        $paidAt    = (!empty($pay['paid_at']) && strtotime($pay['paid_at'])) ? "'" . date('Y-m-d H:i:s', strtotime($pay['paid_at'])) . "'" : 'NOW()';
         $ridEsc    = reg_esc($conn, $rid);
 
         $ok = mysqli_query($conn, "UPDATE registration SET
                 p_status = 'success', reg_no = {$regNo}, rid = '{$ridEsc}',
-                pay_method = '{$method}', payment_mode = '{$method}', razorpay_payment_id = {$paymentId}
-                {$orderSet}, paid_at = NOW(), dateUpdated = NOW()
+                pay_method = '{$method}', payment_mode = '{$mode}', razorpay_payment_id = {$paymentId}
+                {$orderSet}{$refSet}, paid_at = {$paidAt}, dateUpdated = NOW()
             WHERE srn = {$srn}");
         if (!$ok) {
             error_log('reg_mark_paid failed for srn ' . $srn . ': ' . mysqli_error($conn));
@@ -564,6 +576,20 @@ if (!function_exists('reg_session_start')) {
     }
 
     /** Columns from $columns that the table does not have. */
+    /** True if the table has the column (cached per request). */
+    function reg_has_column(mysqli $conn, string $table, string $column): bool
+    {
+        static $cache = [];
+        $key = $table . '.' . $column;
+        if (!array_key_exists($key, $cache)) {
+            $t = str_replace('`', '', $table);
+            $c = reg_esc($conn, $column);
+            $res = @mysqli_query($conn, "SHOW COLUMNS FROM `{$t}` LIKE '{$c}'");
+            $cache[$key] = $res && mysqli_num_rows($res) > 0;
+        }
+        return $cache[$key];
+    }
+
     function reg_missing_columns(mysqli $conn, string $table, array $columns): array
     {
         $res = mysqli_query($conn, 'SHOW COLUMNS FROM `' . str_replace('`', '', $table) . '`');

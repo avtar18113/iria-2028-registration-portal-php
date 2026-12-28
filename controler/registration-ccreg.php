@@ -345,6 +345,9 @@ $data = [
 if (!$existing) {
     $data['dateCreated'] = date('Y-m-d H:i:s');
 }
+if (reg_has_column($conn, 'registration', 'reg_slab')) {   // added by sql/admin.sql
+    $data['reg_slab'] = (string)$slab['key'];           // slab the fee was charged at
+}
 
 $parts = [];
 foreach ($data as $col => $val) {

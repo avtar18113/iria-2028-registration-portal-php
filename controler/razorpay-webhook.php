@@ -54,6 +54,7 @@ if (!$row) {
         reg_log_payment($conn, (int)$addon['srn'], 'addon_paid_webhook', $orderId, $paymentId, ['newly_paid' => $res2['newly_paid']]);
         if ($res2['order'] && $res2['newly_paid']) {
             reg_send_addon_confirmation($conn, $res2['order']);
+            reg_wa_send_addon($conn, $res2['order']);   // WhatsApp (if enabled)
         }
         http_response_code(200);
         exit('ok');
@@ -76,6 +77,7 @@ $result = reg_mark_paid($conn, $srn, ['method' => 'Razorpay', 'order_id' => $ord
 reg_log_payment($conn, $srn, 'paid_webhook', $orderId, $paymentId, ['newly_paid' => $result['newly_paid']]);
 if ($result['row'] && $result['newly_paid']) {
     reg_send_confirmation($conn, $result['row']);
+    reg_wa_send_confirmation($conn, $result['row']);   // WhatsApp (if enabled)
 }
 
 http_response_code(200);

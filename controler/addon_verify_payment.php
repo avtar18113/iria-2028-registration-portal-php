@@ -44,6 +44,7 @@ $result = reg_addon_mark_paid($conn, (int)$order['id'], ['payment_id' => $paymen
 reg_log_payment($conn, $srn, 'addon_paid_callback', $orderId, $paymentId, ['newly_paid' => $result['newly_paid']]);
 if ($result['order'] && $result['newly_paid']) {
     reg_send_addon_confirmation($conn, $result['order']);
+    reg_wa_send_addon($conn, $result['order']);   // WhatsApp (if enabled)
 }
 
 $_SESSION['status_srn'] = $srn;

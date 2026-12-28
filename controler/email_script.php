@@ -4,6 +4,7 @@
  *
  *   ?srn=123&key=<ADMIN_KEY>               registration confirmation
  *   ?srn=123&key=<ADMIN_KEY>&addon=45      add-on payment confirmation (order id 45)
+ *   add &wa=1  to also resend the WhatsApp message (&wa=only for WhatsApp only)
  *
  * Delegates cannot trigger this (no button on their pages). Confirmation emails are
  * sent automatically after payment by verify_payment.php / addon_verify_payment.php.
@@ -29,15 +30,31 @@ if (!$row || !reg_is_paid($row)) {
 }
 
 $addonId = (int)($_GET['addon'] ?? $_POST['addon'] ?? 0);
+$wa      = (string)($_GET['wa'] ?? '');
+$wa      = $wa === 'only' ? 'only' : ($wa === '1' ? '1' : '');
 if ($addonId > 0) {
     $order = reg_addon_fetch($conn, $addonId);
     if (!$order || (int)$order['srn'] !== $srn || $order['payment_status'] !== 'paid') {
         http_response_code(404);
         exit('No paid add-on order ' . $addonId . ' for this registration.');
     }
-    $sent = reg_send_addon_confirmation($conn, $order);
-    exit(($sent ? 'Add-on confirmation sent to ' : 'FAILED to send add-on confirmation to ') . $row['email']);
+    $out = [];
+    if ($wa !== 'only') {
+        $sent  = reg_send_addon_confirmation($conn, $order);
+        $out[] = ($sent ? 'Add-on confirmation sent to ' : 'FAILED to send add-on confirmation to ') . $row['email'];
+    }
+    if ($wa !== '') {
+        $out[] = reg_wa_send_addon($conn, $order, true) ? 'WhatsApp sent to ' . $row['mobile'] : 'WhatsApp NOT sent (see whatsapp_logs; is WA_ENABLED on and the template active?)';
+    }
+    exit(implode("\n", $out));
 }
 
-$sent = reg_send_confirmation($conn, $row);
-exit(($sent ? 'Confirmation sent to ' : 'FAILED to send confirmation to ') . $row['email'] . ' (' . $row['rid'] . ')');
+$out = [];
+if ($wa !== 'only') {
+    $sent  = reg_send_confirmation($conn, $row);
+    $out[] = ($sent ? 'Confirmation sent to ' : 'FAILED to send confirmation to ') . $row['email'] . ' (' . $row['rid'] . ')';
+}
+if ($wa !== '') {
+    $out[] = reg_wa_send_confirmation($conn, $row, true) ? 'WhatsApp sent to ' . $row['mobile'] : 'WhatsApp NOT sent (see whatsapp_logs; is WA_ENABLED on and the template active?)';
+}
+exit(implode("\n", $out));

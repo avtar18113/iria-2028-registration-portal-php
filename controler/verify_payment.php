@@ -54,6 +54,7 @@ reg_log_payment($conn, $srn, 'paid_callback', $orderId, $paymentId, ['newly_paid
 
 if ($result['row'] && $result['newly_paid']) {
     reg_send_confirmation($conn, $result['row']);
+    reg_wa_send_confirmation($conn, $result['row']);   // WhatsApp (if enabled)
 }
 
 $_SESSION['status_srn'] = $srn;
